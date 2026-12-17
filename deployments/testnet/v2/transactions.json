@@ -253,5 +253,20 @@
     "step": "extend code 0b1f49e25e7863f06acbf5d18caf82c9ad4140a46521e209221a08aa8940a6a1",
     "hash": "849328984d13c058768b5a3c8caf957b7ea1ac2834a188e3ff96a6f4a8fb10da",
     "at": "2026-12-17T15:22:15.278Z"
+  },
+  {
+    "step": "claim pool fees for troqpay",
+    "hash": "025e06aaf54a2af15d5444e91b83db8bd1719e03078ab65fb4d048089e0d5451",
+    "at": "2026-12-17T21:58:02.466Z"
+  },
+  {
+    "step": "pay troqpay its part of the pool fees",
+    "hash": "d87620d33897888a6d8474ee295de30b2f5c9a2fe354007de675f7d5399489af",
+    "at": "2026-12-17T21:58:06.634Z"
+  },
+  {
+    "step": "pay reference-client its part of the pool fees",
+    "hash": "546094e28232ebcaf145a415057f09b4f9c80975bd463f2f04ce6077c3bf9f2e",
+    "at": "2026-12-17T21:58:15.874Z"
   }
 ]

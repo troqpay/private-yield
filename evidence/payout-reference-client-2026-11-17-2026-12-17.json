@@ -1,0 +1,59 @@
+{
+  "service": "https://network-testnet.up.railway.app",
+  "member": "reference-client",
+  "account": "GDG6EKWNI5X243LN52LXWEGAW4MV4272V7WHQLPIDLEXRDUT635QUK36",
+  "paid": "60000",
+  "transactions": [
+    {
+      "step": "pp-fees pays reference-client 60000 vault share units",
+      "hash": "546094e28232ebcaf145a415057f09b4f9c80975bd463f2f04ce6077c3bf9f2e"
+    }
+  ],
+  "statement": {
+    "member": "reference-client",
+    "from": "2026-11-17T21:58:11.496Z",
+    "to": "2026-12-17T21:58:11.496Z",
+    "rules": [
+      "2026-12-17"
+    ],
+    "payments": [
+      {
+        "request": "8881f4b7910e48da3f7b69db6e4311f8eaac7565ea372f35caea7e6f41830b56",
+        "transaction": "7e1cbed3d4dd89a11b88f051cfb461fc02050101ed51cd88157a151303f8bb5a",
+        "payeeMember": "reference-client",
+        "payerMember": "troqpay",
+        "amount": "250.0000000",
+        "shares": "2499699662",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-17T21:56:16Z",
+        "role": "payee",
+        "memberPart": "20000"
+      },
+      {
+        "request": "725c25f85ef0f69a434b8bdcc5bcdf9aa7ccfd8aa3403853a71167f85f57fc83",
+        "transaction": "4779ed108f0289ddc8c74c172c65783df7a48926c2e5b10d99cd8d32c8d0ca31",
+        "payeeMember": "troqpay",
+        "payerMember": "reference-client",
+        "amount": "100.0000000",
+        "shares": "999879579",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-17T21:57:29Z",
+        "role": "payer",
+        "memberPart": "40000"
+      }
+    ],
+    "totals": {
+      "payments": 2,
+      "poolFees": "200000",
+      "memberPart": "60000"
+    },
+    "vaultFee": {
+      "memberShareSeconds": "0",
+      "poolShareSeconds": "0",
+      "memberWeight": 5000,
+      "fractionBps": 0
+    }
+  }
+}

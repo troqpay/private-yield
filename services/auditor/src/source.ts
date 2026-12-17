@@ -42,7 +42,9 @@ export function chainSource(deployment: Deployment, cli: CliOptions): AuditSourc
     },
 
     async closedAt(ledger) {
-      const { ledgers } = await server.getLedgers({ startLedger: ledger, pagination: { limit: 1 } });
+      // The raw call: the SDK's parsed one fails on newer ledger headers, and
+      // only the close time is needed.
+      const { ledgers } = await server._getLedgers({ startLedger: ledger, pagination: { limit: 1 } });
       const found = ledgers.find((item) => item.sequence === ledger);
       if (!found) throw new Error(`ledger ${ledger} is not on the RPC`);
       return new Date(Number(found.ledgerCloseTime) * 1000);
