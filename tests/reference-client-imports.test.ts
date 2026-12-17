@@ -1,11 +1,12 @@
-// The reference client stands for another member's app: it may use the
-// network only through the SDK package, never the network's own folders.
+// The member apps (the reference client, which stands for another member, and
+// TroqPay's) may use the network only through the SDK package, never the
+// network's own folders.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const APP = fileURLToPath(new URL("../apps/reference-client/src", import.meta.url));
+const APPS = ["reference-client", "troqpay"].map((name) => fileURLToPath(new URL(`../apps/${name}/src`, import.meta.url)));
 const ALLOWED = new Set(["@troqpay/privatepay", "@stellar/stellar-sdk", "buffer"]);
 // The SPP SDK, served untouched by the app's own host (apps/shared/spp-static.ts).
 const SPP_AT_RUN_TIME = "${location.origin}/spp/js/index.js";
@@ -20,8 +21,8 @@ export const importsOf = (source: string) =>
     (match) => match[1] ?? match[2] ?? match[3],
   );
 
-describe("reference client", () => {
-  it("imports the network only through the SDK package", () => {
+describe("member apps", () => {
+  it.each(APPS)("%s imports the network only through the SDK package", (APP) => {
     const found = files(APP).flatMap((file) => importsOf(readFileSync(file, "utf8")).map((name) => ({ file, name })));
     expect(found.length).toBeGreaterThan(0);
     const wrong = found.filter(({ name }) => !allowed(name));

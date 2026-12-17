@@ -5,7 +5,7 @@
 //   const pay = await PrivatePay.connect({ service, member: "reference-client", wallet, spp, circuitsBaseUrl, databaseKey });
 //   await pay.activate();
 //   const { link } = await pay.requests.create({ amount: "250", reference: "INV-2031", expiresIn: 7 * 86400, payee });
-import { Address, Contract, nativeToScVal, Networks, rpc, Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Address, Asset, Contract, nativeToScVal, Networks, rpc, Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import type * as Spp from "spp-sdk";
 
 import { type Capabilities, capabilities } from "../network/capabilities.ts";
@@ -234,13 +234,18 @@ export class PrivatePay {
     return account.pool({ poolContract: this.settlement.pool });
   }
 
-  /** The protected balance: vault shares in the pool, and what they redeem for in USDC units. */
-  async balance(): Promise<{ shares: bigint; usdc: bigint }> {
+  /**
+   * The protected balance: vault shares in the pool and what they redeem for,
+   * in USDC units; and `cash`, the USDC the account holds outside it.
+   */
+  async balance(): Promise<{ shares: bigint; usdc: bigint; cash: bigint }> {
+    const [code, issuer] = this.settlement.currency.split(":");
+    const cash = await tokenBalance(this.server, Networks.TESTNET, new Asset(code, issuer).contractId(Networks.TESTNET), this.address).catch(() => 0n);
     const pool = await this.pool();
     const shares = (await pool.balance()) + (await pool.pendingBalance());
-    if (shares === 0n) return { shares, usdc: 0n };
+    if (shares === 0n) return { shares, usdc: 0n, cash };
     const price = await vaultPrice(this.server, Networks.TESTNET, this.settlement.asset);
-    return { shares, usdc: valueOf(shares, price.supply, price.funds) };
+    return { shares, usdc: valueOf(shares, price.supply, price.funds), cash };
   }
 
   /** Deposits USDC into the vault, invested at once; the shares land in the wallet. */
