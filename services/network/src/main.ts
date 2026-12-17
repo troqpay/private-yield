@@ -1,6 +1,7 @@
 // Runs the service: migrates the database, then listens on $PORT.
 //
 //   DATABASE_URL=postgres://... NETWORK_AUDIENCE=https://network.example node services/network/src/main.ts
+import { spawnSync } from "node:child_process";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import pg from "pg";
@@ -15,6 +16,7 @@ import { type AdminSigner, cliAdmin, keypairAdmin, stellarChain } from "./chain.
 import { readDeployment } from "./config.ts";
 import { migrate, pgDb } from "./db.ts";
 import { type MemberApp, publicRoutes } from "./public.ts";
+import { type Relayer, relayRoutes } from "./relay.ts";
 import { requestRoutes } from "./requests.ts";
 
 const need = (name: string) => process.env[name] || (console.error(`[network] set ${name}`), process.exit(1));
@@ -34,6 +36,20 @@ const admin: AdminSigner = process.env.ASP_ADMIN_SECRET
         throw new Error("no allowlist admin configured");
       };
 const chain = stellarChain(deployment, admin);
+// Relayers pay the fee of private transfers: secrets in the host's variables
+// (RELAYER_SECRETS, comma separated), or Stellar CLI identities (RELAYER_IDENTITIES).
+const relayers: Relayer[] = process.env.RELAYER_SECRETS
+  ? process.env.RELAYER_SECRETS.split(",").map((secret) => {
+      const keypair = Keypair.fromSecret(secret.trim());
+      return { address: keypair.publicKey(), sign: keypairAdmin(keypair, deployment.networkPassphrase) };
+    })
+  : (process.env.RELAYER_IDENTITIES ?? "")
+      .split(",")
+      .filter(Boolean)
+      .map((identity) => ({
+        address: spawnSync("stellar", ["keys", "address", identity.trim()], { encoding: "utf8" }).stdout.trim(),
+        sign: cliAdmin(identity.trim()),
+      }));
 // Where a request's page sends the payer: MEMBER_APPS='[{"name":"TroqPay","url":"https://..."}]'.
 const apps = JSON.parse(process.env.MEMBER_APPS ?? "[]") as MemberApp[];
 const rpcServer = new rpc.Server(deployment.rpcUrl);
@@ -44,7 +60,7 @@ const app = createApp({
   deployment,
   audience: need("NETWORK_AUDIENCE"),
   peerHeader: process.env.PEER_HEADER,
-  routes: (parts) => [...accountRoutes(parts, chain), ...requestRoutes(parts, prices), ...publicRoutes(parts, { apps })],
+  routes: (parts) => [...accountRoutes(parts, chain), ...requestRoutes(parts, prices), ...publicRoutes(parts, { apps }), ...relayRoutes(parts, relayers)],
 });
 const port = Number(process.env.PORT ?? 8090);
 createServer((request, response) => void app.handle(request, response)).listen(port, () => console.log(`[network] listening on ${port}`));

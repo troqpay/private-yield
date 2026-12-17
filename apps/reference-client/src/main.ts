@@ -1,6 +1,6 @@
 // The reference client: a neutral app another network member could build
 // with the SDK alone. A business creates an account, turns on private
-// receiving and shares payment requests.
+// receiving, shares payment requests and pays the ones it gets.
 import { Keypair } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import { keypairWallet, PrivatePay, PrivatePayError } from "@troqpay/privatepay";
@@ -79,7 +79,7 @@ async function renderActivate() {
     const pay = await connect(saved, (text) => (stage.textContent = text));
     await pay.activate();
     save({ ...saved, ready: true });
-    await renderHome();
+    await route();
   } catch (error) {
     showError(error);
     app.insertAdjacentHTML("beforeend", `<button id="retry">Try again</button>`);
@@ -144,7 +144,50 @@ async function renderHome() {
   });
 }
 
-const saved = load();
-if (!saved) renderCreate();
-else if (!saved.ready) void renderActivate();
-else void renderHome();
+async function renderPay(id: string) {
+  const saved = load()!;
+  app.innerHTML = `<h1>${html(saved.name)}</h1><div class="card"><p class="muted">Loading the request…</p></div>`;
+  try {
+    const pay = await connect(saved);
+    const { request, status } = await pay.requests.open(id);
+    const until = new Date(request.expiresAt).toLocaleString();
+    app.innerHTML = `
+      <h1>${html(saved.name)}</h1>
+      <div class="card">
+        <p class="muted">Pay</p>
+        <p class="balance" data-testid="pay-amount">${html(request.amount.replace(/0+$/, "").replace(/\.$/, ""))} USDC</p>
+        <p>to <strong data-testid="pay-payee">${html(request.payee.name)}</strong> · ${html(request.payee.country)}</p>
+        <p class="muted small">${html(request.reference)} · valid until ${html(until)}</p>
+        <button id="pay" data-testid="pay" ${status === "open" || status === "paying" ? "" : "disabled"}>${status === "open" || status === "paying" ? "Pay" : html(status)}</button>
+        <p class="stage" data-testid="stage"></p>
+      </div>`;
+    const stage = app.querySelector(".stage")!;
+    document.getElementById("pay")!.addEventListener("click", async (event) => {
+      const button = event.target as HTMLButtonElement;
+      button.disabled = true;
+      try {
+        pay.options.onStage = (text) => (stage.textContent = text);
+        const paid = await pay.pay(id);
+        stage.innerHTML = `Paid<details><summary>Details</summary><p class="small" data-testid="paid-tx">${html(paid.transaction)}</p></details>`;
+        stage.setAttribute("data-testid", "paid");
+      } catch (error) {
+        button.disabled = false;
+        showError(error);
+      }
+    });
+  } catch (error) {
+    showError(error);
+  }
+}
+
+/** Pay links open #/pay/<id>; everything else is home. */
+async function route() {
+  const saved = load();
+  if (!saved) return renderCreate();
+  if (!saved.ready) return renderActivate();
+  const paying = /^#\/pay\/([0-9a-f]{64})$/.exec(location.hash);
+  return paying ? renderPay(paying[1]) : renderHome();
+}
+
+window.addEventListener("hashchange", () => void route());
+void route();

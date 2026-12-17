@@ -43,3 +43,16 @@ export const sppSigner = (wallet: Wallet) => ({
   }),
   signAuthEntry: async (preimage: string) => ({ signedAuthEntry: await wallet.signAuthEntry(preimage), signerAddress: wallet.address }),
 });
+
+/**
+ * The same, for a session the relayer signs and pays: the owner's wallet still
+ * signs messages (its privacy keys), and the network service signs the
+ * transaction as the relayer.
+ */
+export const relayedSigner = (wallet: Wallet, relayer: string, relay: (envelope: string) => Promise<string>) => ({
+  ...sppSigner(wallet),
+  signTransaction: async (envelope: string) => ({ signedTxXdr: await relay(envelope), signerAddress: relayer }),
+  signAuthEntry: async () => {
+    throw new Error("a relayed transfer needs no other authorization");
+  },
+});

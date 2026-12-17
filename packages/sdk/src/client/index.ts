@@ -5,14 +5,14 @@
 //   const pay = await PrivatePay.connect({ service, member: "reference-client", wallet, spp, circuitsBaseUrl, databaseKey });
 //   await pay.activate();
 //   const { link } = await pay.requests.create({ amount: "250", reference: "INV-2031", expiresIn: 7 * 86400, payee });
-import { Networks, rpc, Transaction } from "@stellar/stellar-sdk";
+import { Address, Contract, nativeToScVal, Networks, rpc, Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import type * as Spp from "spp-sdk";
 
 import { type Capabilities, capabilities } from "../network/capabilities.ts";
-import { vaultPrice } from "../network/reads.ts";
+import { tokenBalance, vaultPrice } from "../network/reads.ts";
 import { encodeSignedRequest, newRequest, type PaymentRequest, type Settlement, signRequest, valueOf, verifyRequest } from "../requests/index.ts";
 import { proveSession } from "../session.ts";
-import { sppSigner, type Wallet } from "./wallet.ts";
+import { relayedSigner, sppSigner, type Wallet } from "./wallet.ts";
 
 export * from "./wallet.ts";
 
@@ -33,6 +33,15 @@ export interface ConnectOptions {
   bootnodeUrl?: string;
   /** Progress for the screens: "Preparing your account" and the like. */
   onStage?: (stage: string) => void;
+}
+
+/** Top-ups go up to the next multiple of 100 USDC, so the deposit does not reveal the payment. */
+export const TOP_UP_STEP = 1_000_000_000n;
+
+export interface Quote {
+  amount: string;
+  shares: string;
+  expiresAt: string;
 }
 
 export class PrivatePayError extends Error {
@@ -218,13 +227,100 @@ export class PrivatePay {
     },
   };
 
+  /** The pool session for this wallet, after a sync so new notes are spendable. */
+  private async pool() {
+    const account = await this.privacy();
+    await this.client!.sync();
+    return account.pool({ poolContract: this.settlement.pool });
+  }
+
   /** The protected balance: vault shares in the pool, and what they redeem for in USDC units. */
   async balance(): Promise<{ shares: bigint; usdc: bigint }> {
-    const account = await this.privacy();
-    const pool = await account.pool({ poolContract: this.settlement.pool });
+    const pool = await this.pool();
     const shares = (await pool.balance()) + (await pool.pendingBalance());
     if (shares === 0n) return { shares, usdc: 0n };
     const price = await vaultPrice(this.server, Networks.TESTNET, this.settlement.asset);
     return { shares, usdc: valueOf(shares, price.supply, price.funds) };
+  }
+
+  /** Deposits USDC into the vault, invested at once; the shares land in the wallet. */
+  private async depositInVault(amount: bigint): Promise<string> {
+    const source = await this.server.getAccount(this.address);
+    const call = new Contract(this.settlement.asset).call(
+      "deposit",
+      xdr.ScVal.scvVec([nativeToScVal(amount, { type: "i128" })]),
+      xdr.ScVal.scvVec([nativeToScVal(amount, { type: "i128" })]),
+      new Address(this.address).toScVal(),
+      xdr.ScVal.scvBool(true),
+    );
+    const built = new TransactionBuilder(source, { fee: "10000000", networkPassphrase: Networks.TESTNET }).addOperation(call).setTimeout(120).build();
+    const prepared = await this.server.prepareTransaction(built);
+    return this.send(await this.options.wallet.signTransaction(prepared.toXDR(), Networks.TESTNET));
+  }
+
+  /**
+   * Makes sure the pool holds `shares` plus its fees for this wallet. What is
+   * missing comes from vault shares the wallet already has, then from a USDC
+   * deposit rounded up to the next 100 USDC.
+   */
+  private async topUp(shares: bigint): Promise<bigint> {
+    let pool = await this.pool();
+    const have = await pool.balance();
+    // The estimate needs notes to spend; with too few, count two transactions' fees.
+    const fees = have > shares ? await pool.estimate(shares).then((estimate) => estimate.fees, async () => 2n * (await pool.fee())) : 2n * (await pool.fee());
+    const needed = shares + fees;
+    if (have >= needed) return 0n;
+    this.stage("Adding to your balance");
+    const vault = this.settlement.asset;
+    let loose = await tokenBalance(this.server, Networks.TESTNET, vault, this.address);
+    let deposited = 0n;
+    if (have + loose < needed) {
+      const price = await vaultPrice(this.server, Networks.TESTNET, vault);
+      // One extra fee of margin: the price moves between the read and the deposit.
+      const value = valueOf(needed - have - loose, price.supply, price.funds) + 10_000_000n;
+      deposited = ((value + TOP_UP_STEP - 1n) / TOP_UP_STEP) * TOP_UP_STEP;
+      await this.depositInVault(deposited);
+      loose = await tokenBalance(this.server, Networks.TESTNET, vault, this.address);
+    }
+    // The pool takes its fee on top of what it credits.
+    const result = await pool.deposit(loose - (await pool.fee()));
+    if (result.status !== "ok") throw new PrivatePayError("TopUpFailed", result.message ?? `the deposit ended ${result.status}`);
+    pool = await this.pool();
+    if ((await pool.balance()) < needed) throw new PrivatePayError("TopUpFailed", "the deposit did not show in the balance");
+    return deposited;
+  }
+
+  /**
+   * Pays a request: reserves it, tops up the protected balance when it is
+   * short, then sends the shares privately through a relayer, so the payer's
+   * account does not appear on the transfer. Returns the transfer's hash.
+   */
+  async pay(id: string): Promise<{ transaction: string; topUp: bigint; quote: Quote }> {
+    const opened = await this.requests.open(id);
+    if (opened.status !== "open" && opened.status !== "paying") throw new PrivatePayError("NotPayable", `the request is ${opened.status}`);
+    this.stage("Checking the request");
+    let { quote } = await this.call<{ quote: Quote }>("POST", `/v1/requests/${id}/quote`, {});
+    const topUp = await this.topUp(BigInt(quote.shares));
+    // A fresh quote right before paying: it lasts two minutes.
+    if (topUp > 0n || Date.parse(quote.expiresAt) < Date.now() + 60_000) ({ quote } = await this.call<{ quote: Quote }>("POST", `/v1/requests/${id}/quote`, {}));
+
+    this.stage("Paying");
+    const { relayer } = await this.call<{ relayer: string }>("POST", "/v1/relay/lease", {});
+    try {
+      const relay = async (envelope: string) => (await this.call<{ transaction: string }>("POST", "/v1/relay", { transaction: envelope })).transaction;
+      const session = await this.client!.account(
+        { networkPassphrase: Networks.TESTNET, userAddress: this.address, signerAddress: relayer },
+        relayedSigner(this.options.wallet, relayer, relay),
+      );
+      const pool = await session.pool({ poolContract: this.settlement.pool });
+      const result = await pool.transfer(opened.request.payee.account, BigInt(quote.shares));
+      const transaction = result.hashes.at(-1);
+      if (result.status !== "ok" || !transaction) throw new PrivatePayError("PaymentFailed", result.message ?? `the transfer ended ${result.status}`);
+      await this.call("POST", `/v1/requests/${id}/payment`, { transaction }, transaction);
+      this.stage("Paid");
+      return { transaction, topUp, quote };
+    } finally {
+      await this.call("POST", "/v1/relay/release", {}).catch(() => {});
+    }
   }
 }

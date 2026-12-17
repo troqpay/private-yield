@@ -544,6 +544,139 @@
           }
         }
       }
+    },
+    "/v1/relay/lease": {
+      "post": {
+        "summary": "Holds a relayer for this account for 3 minutes, so two payers never share a sequence number. Asking again keeps the same relayer.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lease",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "relayer",
+                    "until"
+                  ],
+                  "properties": {
+                    "relayer": {
+                      "type": "string",
+                      "description": "G... address that will be the transaction's source and sender"
+                    },
+                    "until": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Every relayer is busy"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/relay": {
+      "post": {
+        "summary": "The relayer signs a private transfer: one `transact` call on the network's pool, sent by the leased relayer, with ext_amount 0 and a fee of at most 2 XLM. Anything else is refused.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "transaction"
+                ],
+                "properties": {
+                  "transaction": {
+                    "type": "string",
+                    "description": "Base64 TransactionEnvelope, prepared"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed by the relayer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "transaction"
+                  ],
+                  "properties": {
+                    "transaction": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No lease on this relayer"
+          },
+          "422": {
+            "description": "Not a transaction the relayer signs"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/relay/release": {
+      "post": {
+        "summary": "Gives back the relayer this account holds.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Released",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "released"
+                  ],
+                  "properties": {
+                    "released": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {

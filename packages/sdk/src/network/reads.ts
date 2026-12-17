@@ -44,3 +44,9 @@ export async function vaultPrice(server: Simulator, networkPassphrase: string, v
   const { value: amounts, ledger } = await simulate<bigint[]>(server, networkPassphrase, vault, "get_asset_amounts_per_shares", nativeToScVal(supply, { type: "i128" }));
   return { supply, funds: amounts[0], ledger };
 }
+
+/** A SEP-41 token balance, e.g. the vault shares an account holds outside the pool. */
+export async function tokenBalance(server: Simulator, networkPassphrase: string, token: string, account: string): Promise<bigint> {
+  const { value } = await simulate<bigint>(server, networkPassphrase, token, "balance", new Address(account).toScVal());
+  return BigInt(value);
+}

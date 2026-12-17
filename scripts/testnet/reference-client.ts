@@ -1,6 +1,7 @@
 // Drives the reference client in headless Chrome against a network service,
-// as a new business would: create the account, turn on private receiving and
-// create a payment request. Prints the request's link and number.
+// as two new businesses would: the payee creates an account, turns on private
+// receiving and creates a payment request; the payer, in a browser of its own,
+// opens the pay link, creates its account and pays, topping up from test USDC.
 //
 //   node scripts/testnet/reference-client.ts [service url]   (default http://127.0.0.1:8092)
 //
@@ -16,26 +17,37 @@ const url = "http://127.0.0.1:5180/";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const started = Date.now();
 const elapsed = () => `${Math.round((Date.now() - started) / 1000)} s`;
-try {
-  const page = await browser.newPage();
+/** A browser of its own for each business: its own wallet and storage. */
+async function business(who: string, address: string, name: string, country: string, done: string) {
+  const page = await (await browser.newContext()).newPage();
   page.on("console", (message) => {
-    if (message.type() === "error") console.error(`page: ${message.text().slice(0, 300)}`);
+    if (message.type() === "error") console.error(`${who} page: ${message.text().slice(0, 300)}`);
   });
-  page.on("pageerror", (error) => console.error(`page error: ${error.message.slice(0, 300)}`));
-  await page.goto(url);
-  await page.getByTestId("name").fill("Northwind Supply Ltd");
-  await page.getByTestId("country").selectOption("DE");
+  page.on("pageerror", (error) => console.error(`${who} page error: ${error.message.slice(0, 300)}`));
+  await page.goto(address);
+  await page.getByTestId("name").fill(name);
+  await page.getByTestId("country").selectOption(country);
   await page.getByTestId("create").click();
+  await until(who, page, done);
+  console.log(`${elapsed()}: ${who}: account active`);
+  return page;
+}
+
+/** Prints each stage the page shows until `selector` or an error appears. */
+async function until(who: string, page: import("playwright-core").Page, selector: string) {
   let last = "";
   const stages = setInterval(async () => {
     const text = await page.getByTestId("stage").textContent({ timeout: 1000 }).catch(() => null);
-    if (text && text !== last) console.log(`${elapsed()}: ${(last = text)}`);
+    if (text && text !== last) console.log(`${elapsed()}: ${who}: ${(last = text)}`);
   }, 500);
-  await page.locator("[data-testid=balance], [data-testid=error]").first().waitFor({ timeout: 600_000 });
+  await page.locator(`${selector}, [data-testid=error]`).first().waitFor({ timeout: 600_000 });
   clearInterval(stages);
   const failed = await page.getByTestId("error").textContent({ timeout: 100 }).catch(() => null);
-  if (failed) throw new Error(`the page says: ${failed}`);
-  console.log(`${elapsed()}: account active`);
+  if (failed) throw new Error(`${who}: the page says: ${failed}`);
+}
+
+try {
+  const page = await business("payee", url, "Northwind Supply Ltd", "DE", "[data-testid=balance]");
   await page.getByTestId("amount").fill("250");
   await page.getByTestId("reference").fill("INV-2031");
   await page.getByTestId("send-request").click();
@@ -43,7 +55,18 @@ try {
   console.log(`${elapsed()}: request link ${link}`);
   const neutral = await (await fetch(link)).text();
   console.log(`neutral page shows the amount: ${neutral.includes("250.00 USDC")}, the payee: ${neutral.includes("Northwind Supply Ltd")}`);
-  console.log(`balance shown: ${await page.getByTestId("balance").textContent()}`);
+  const id = link.split("/r/")[1];
+
+  const payer = await business("payer", `${url}#/pay/${id}`, "Atlas Trading", "BR", "[data-testid=pay]");
+  console.log(`${elapsed()}: payer sees ${await payer.getByTestId("pay-amount").textContent()} to ${await payer.getByTestId("pay-payee").textContent()}`);
+  await payer.getByTestId("pay").click();
+  await until("payer", payer, "[data-testid=paid]");
+  console.log(`${elapsed()}: paid, transaction ${await payer.getByTestId("paid-tx").textContent()}`);
+  const state = await (await fetch(new URL(`/v1/requests/${id}`, service))).json();
+  console.log(`request status: ${state.status}`);
+  await page.reload();
+  await page.locator("[data-testid=balance]:not(:text('…'))").waitFor({ timeout: 300_000 }).catch(() => {});
+  console.log(`payee balance shown: ${await page.getByTestId("balance").textContent()}`);
 } finally {
   await browser.close();
   await server.close();
