@@ -80,3 +80,35 @@ The model keeps them because the contracts do the same:
 On testnet, where Blend's rate has only risen, the losses the vault books are
 the strategy's rounding, a few units, so the first two cost holders at most a
 unit.
+
+## Payment requests
+
+A payee asks to be paid with a signed request (`src/requests/`). The payee's
+Stellar account signs it as a SEP-53 message; the signed text is a fixed
+prefix and the request in RFC 8785 canonical JSON, and the request's number is
+the SHA-256 of that text. Every value is text.
+
+```ts
+import { encodeSignedRequest, keypairSigner, newRequest, signRequest, verifyRequest } from "./src/requests/index.ts";
+
+const request = newRequest({
+  member: "reference-client",
+  payee: { account: payee.publicKey(), name: "Northwind Supply Ltd", country: "DE" },
+  amount: "250",
+  reference: "INV-2031",
+  settlement, // network, currency, pool and share asset of the deployment
+  expiresIn: 7 * 24 * 60 * 60,
+});
+const signed = await signRequest(request, keypairSigner(payee)); // or the wallet's SEP-53 signMessage
+const link = encodeSignedRequest(signed);
+
+const { id } = verifyRequest(signed, settlement); // throws RequestError with a code
+```
+
+A payer refuses a request whose signature does not match, that settles on
+another network, currency, pool or share, that is open for more than 30 days,
+that is dated in the future or that has expired. `schemas/payment-request.schema.json`
+describes the shape, and `test/vectors/payment-requests.json` holds 12 cases with
+the answer each one must get. `node scripts/check-request-vectors.mjs` checks
+them with nothing but Node's crypto, to show the format can be implemented
+without this SDK.
