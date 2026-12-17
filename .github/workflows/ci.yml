@@ -23,16 +23,8 @@ jobs:
       - run: npm ci
       - run: npm run check
 
-      - name: Smoke the built evaluator page
-        shell: bash
-        run: |
-          PORT=8080 node server/demo/main.ts > /tmp/private-yield-server.log 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid"' EXIT
-          for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:8080/ > /dev/null; then
-              break
-            fi
-            sleep 1
-          done
-          npm run smoke -- --url http://127.0.0.1:8080/
+      # The October smoke test read the event's pools through public RPC, which
+      # keeps 7 days of events, so it no longer passes. This reads the v2
+      # deployment's contracts instead and fails a month before any of them expires.
+      - name: Check that the v2 testnet contracts stay alive
+        run: node scripts/testnet/extend.ts --check --min-days 30
