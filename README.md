@@ -277,7 +277,12 @@ and validated the resulting code and testnet transactions.
 More detail: [architecture](docs/architecture.md),
 [privacy model](docs/privacy-model.md),
 [Private Yield design](docs/private-yield.md) and
-[roadmap](docs/roadmap.md).
+[roadmap](docs/roadmap.md). For the network:
+[Integration Profile](docs/integration-profile.md),
+[threat model](docs/security/threat-model.md),
+[audit scope](docs/security/audit-scope.md),
+[mainnet plan](docs/security/mainnet-plan.md) and
+[review and scans](docs/security/review-and-scans.md).
 
 ## Credits and license
 

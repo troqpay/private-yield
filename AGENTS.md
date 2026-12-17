@@ -34,7 +34,7 @@ Rules for any coding agent working in this repository.
 | `evidence/` | Recorded readings and runs. Written by the scripts, never by hand |
 | `deployments/testnet/v2/` | Versioned configuration of the v2 deployment; public IDs and hashes only. `members.json` lists the members, their accounts and the revenue split rules (test values); `scripts/testnet/payout.ts` pays a member its part of the pool fees. `holders.json` lists accounts opened by apps that hold vault shares outside the pool, so the reconciliation counts them. `tests/deployment.test.ts` checks it against `packages/sdk/schemas/` |
 | `tests/` | Unit tests |
-| `docs/` | The v2 foundation, how to deploy it yourself (`reproduce.md`), architecture, privacy model, Private Yield, evidence, roadmap |
+| `docs/` | The v2 foundation, how to deploy it yourself (`reproduce.md`), the Integration Profile (`integration-profile.md`, each rule mapped to a test), architecture, privacy model, Private Yield, evidence, roadmap; `docs/security/` has the threat model, audit scope, mainnet plan and the review and scan log |
 
 ## Before every commit
 

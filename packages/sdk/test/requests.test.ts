@@ -119,6 +119,14 @@ describe("signed payment requests", () => {
     }
   });
 
+  it("refuses another profile version or another message type, even when signed", async () => {
+    for (const change of [{ profile: "privatepay/2" }, { type: "payment-receipt" }]) {
+      const request = { ...fresh(), ...change } as unknown as PaymentRequest;
+      const signature = await keypairSigner(payee)(PREFIX + canonicalize(request));
+      expect(codeOf(() => verifyRequest({ request, signature }, TESTNET)), JSON.stringify(change)).toBe("Malformed");
+    }
+  });
+
   it("expires, and refuses other networks and pools", async () => {
     const sign = (request: PaymentRequest) => signRequest(request, keypairSigner(payee));
     const now = new Date("2026-12-20T10:00:00Z");

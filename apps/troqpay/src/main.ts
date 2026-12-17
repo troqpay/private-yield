@@ -78,7 +78,8 @@ const follow = (pay: PrivatePay, target: Element) => {
 function showError(error: unknown) {
   console.error(error);
   const message = error instanceof PrivatePayError ? error.message : "Something went wrong. Try again.";
-  // nosemgrep: the message is escaped by html().
+  // The message is escaped by html().
+  // nosemgrep: typescript.react.security.audit.react-unsanitized-method.react-unsanitized-method
   app.insertAdjacentHTML("beforeend", `<p class="error" data-testid="error">${html(message)}</p>`);
 }
 

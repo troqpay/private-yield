@@ -1,0 +1,28 @@
+{
+  "service": "https://network-testnet.up.railway.app",
+  "startedAt": "2026-12-17T22:53:43.876Z",
+  "closedTab": {
+    "request": "08dd5c329cfddbc0347dbbb341d5d5f153b27b1cd97244ec17e98f1e97e7b760",
+    "written": [
+      "2e2ff502558ec488afa253097d915593b75fa81a50047460ffc7b1dae0f485ef"
+    ],
+    "expected": 1,
+    "onChain": "SUCCESS",
+    "requestStatus": "paying"
+  },
+  "finished": {
+    "button": "Finish the payment",
+    "reported": "2e2ff502558ec488afa253097d915593b75fa81a50047460ffc7b1dae0f485ef",
+    "newTransfers": 0,
+    "newQuotes": 0,
+    "status": "paid"
+  },
+  "recovery": {
+    "balanceBefore": "749.98 USDC",
+    "balanceRestored": "749.98 USDC",
+    "request": "b11e216666cf307bde95fa1d8e1fdf65294ed09e03a8cfeea77caf97eedbe253",
+    "transaction": "774dd42ff9d686c92263f330c694736e005b3d90306783cf59a94fe65c6ded59",
+    "status": "paid"
+  },
+  "endedAt": "2026-12-17T22:56:31.333Z"
+}

@@ -1,0 +1,154 @@
+{
+  "service": "https://network-testnet.up.railway.app",
+  "recordedAt": "2026-12-17T22:53:20.477Z",
+  "runs": [
+    {
+      "payee": "B (reference client)",
+      "receipts": {
+        "network": {
+          "receipt": {
+            "profile": "privatepay/1",
+            "type": "payment-receipt",
+            "network": "stellar:testnet",
+            "request": "60b47d724952120a1f1ec19a340113c242b5d705a7341c488f6a4d1799ebf0c1",
+            "member": "reference-client",
+            "payee": "GCWINCUQAJQSKDK2TEBBA357O4UE3H2B7QYJUAXQZRVTR4TEIT7DLSYK",
+            "payeeName": "Northwind Supply Ltd",
+            "amount": "250.0000000",
+            "currency": "USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",
+            "reference": "INV-2031",
+            "pool": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+            "transaction": "12cae624c3ff8e39b4d6ae410a4be05f8c52186187c6d63a90fd47fa2da850b2",
+            "commitment": "0x03de8f3e8f275a36e628477c13845bfa68568d9845c1d9a7aaff676d46b46865",
+            "shares": "2499663362",
+            "paidAt": "2026-12-17T22:51:55Z",
+            "issuer": "GD75DXIOEJSIKEIDS2PCBMVNDZ6GKL6CDM6TDZFIV5DFKCOMAMZPZFSE"
+          },
+          "signature": "U2bpiOhsAtmupw2st9z2UaLcl0xiVHG6WeL5+2gHo0mZOvXi7ljfLiZ8sPBTvo01sJABr+tRpojVV7EGpOD3DA=="
+        },
+        "selective": {
+          "version": 1,
+          "circuit": {
+            "name": "selectiveDisclosure_1",
+            "levels": 20,
+            "nNotes": 1,
+            "vkHash": "0x2a42364021aec5cf50ad9e4208ab46e030e291265034858db1b1b5722595a3f6"
+          },
+          "context": {
+            "network": "testnet",
+            "poolAddress": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+            "authorityLabel": "Anyone with this link",
+            "authorityIdentityPayloadHex": "0xd750a5f61d15418eed4b8d7aaeaf83c5",
+            "purpose": "privatepay/1:payment-receipt:60b47d724952120a1f1ec19a340113c242b5d705a7341c488f6a4d1799ebf0c1",
+            "contextNonce": "0x0da5e36a990f89529c9cd2fa187f4d04e140311aa510790f0a59d09ac6a8c2f3"
+          },
+          "publicInputs": {
+            "roots": [
+              "0x0c2190a64817c7f6c462bd6936cf2d10b9132bfa11eae369b5c34e8da256dd2b"
+            ],
+            "noteCommitments": [
+              "0x03de8f3e8f275a36e628477c13845bfa68568d9845c1d9a7aaff676d46b46865"
+            ],
+            "extContextHash": "0x1b70112dfe3f893b37e85895ebdf8cb907f45ad4033155a869bb6ccbc2521bd5",
+            "nullifiers": [
+              "0x179ce8c74e55c3b261808efb7392221cb022985153439108c91dfdc8c189c82b"
+            ],
+            "amounts": [
+              "2499663362"
+            ]
+          },
+          "proofCompressedHex": "0x502fffa0ef5b3d05b2a5cc07f777d11e8446817cfc8e0c8ddb249392c0cfd8a7eaa3b8d2e1b260313c07b5e43bf859159f834f3eb7f375c6990cb8542d8cee06ea3f52267a25d64272897114cbf68f7fb165d275240531f454cd09904976a3993b25bb49d92389bd55ae43d60ba91d3fe705db368837ac3fe59491672f4e2d03",
+          "issuedAt": "2026-12-17T22:52:01Z"
+        }
+      },
+      "verifier": {
+        "honest": {
+          "result": "Valid",
+          "network": "Valid",
+          "selective": "Valid",
+          "amount": "250 USDC"
+        },
+        "changedAmount": {
+          "result": "Not valid",
+          "network": null,
+          "selective": null,
+          "amount": null
+        },
+        "changedNote": {
+          "result": "Not valid",
+          "network": "Valid",
+          "selective": "Not valid",
+          "amount": "250 USDC"
+        }
+      }
+    },
+    {
+      "payee": "C (TroqPay)",
+      "receipts": {
+        "network": {
+          "receipt": {
+            "profile": "privatepay/1",
+            "type": "payment-receipt",
+            "network": "stellar:testnet",
+            "request": "a16fad42b78e40b33909518f6c60ed08cd714f14dbad5437afe5874f6b996109",
+            "member": "troqpay",
+            "payee": "GASVR2ZIGZ3DG764DKQU5QFJRAQQKSKCWE25E4SZAUIWSASQDCNRHB4K",
+            "payeeName": "Lumen Studio",
+            "amount": "100.0000000",
+            "currency": "USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",
+            "reference": "INV-77",
+            "pool": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+            "transaction": "3be09c7a4e66d642dd1d151f7fc0d66b2303dd967bc406a40fa4e2bd3f839b09",
+            "commitment": "0x06aee74d3efd7f77e2cd5a9c7df2d9616ccd26294f7df8c47fe69069dab7bbb9",
+            "shares": "999865070",
+            "paidAt": "2026-12-17T22:53:08Z",
+            "issuer": "GD75DXIOEJSIKEIDS2PCBMVNDZ6GKL6CDM6TDZFIV5DFKCOMAMZPZFSE"
+          },
+          "signature": "S67xeF1AvlljpBZY2zgEb4b3/IgIPAZ3pXw4hOvJhI6AeomslYW1et5Gll3CVdprHUVz6r72iRlLOGqvRjwOBA=="
+        },
+        "selective": {
+          "version": 1,
+          "circuit": {
+            "name": "selectiveDisclosure_1",
+            "levels": 20,
+            "nNotes": 1,
+            "vkHash": "0x2a42364021aec5cf50ad9e4208ab46e030e291265034858db1b1b5722595a3f6"
+          },
+          "context": {
+            "network": "testnet",
+            "poolAddress": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+            "authorityLabel": "Anyone with this link",
+            "authorityIdentityPayloadHex": "0xbaae87304323579e886758e87af470f1",
+            "purpose": "privatepay/1:payment-receipt:a16fad42b78e40b33909518f6c60ed08cd714f14dbad5437afe5874f6b996109",
+            "contextNonce": "0x297c502f53d85e58d1ffc40bc5542141ddf293a89ce1e7f73e8bed7d688330b0"
+          },
+          "publicInputs": {
+            "roots": [
+              "0x005a2d67fe80e22f1cdec6910cd729872e571330082a7bfdf1f1581c901cd14c"
+            ],
+            "noteCommitments": [
+              "0x06aee74d3efd7f77e2cd5a9c7df2d9616ccd26294f7df8c47fe69069dab7bbb9"
+            ],
+            "extContextHash": "0x2c222d0d919c1130c28d7ad8ba20cc22b4cd9cba75838f96303fbe869fb9291d",
+            "nullifiers": [
+              "0x13120318aaba773d0b5a4c1cb4c6364872b9051c5f1657faee38fa7dc4f812bb"
+            ],
+            "amounts": [
+              "999865070"
+            ]
+          },
+          "proofCompressedHex": "0x69852a22ea8eea21f0f2446fc3529a26c62b37c93d86296d018d76d6857e430b415c331eb611c5a70927c52c24d6268d9e54bed0eb68482c0d1e553b76114f1f7b5c47e6e02ea52bf1ecb6d5bf4e150970f7a5112f4d4d63e3ed89b76ab175072c8b7eef29cc5a232f32ff3c9db66f6ee06107dffcdc123259eb1c6cddd91d8c",
+          "issuedAt": "2026-12-17T22:53:15Z"
+        }
+      },
+      "verifier": {
+        "honest": {
+          "result": "Payment confirmed",
+          "network": "Yes",
+          "selective": "Yes",
+          "amount": "100.00 USDC"
+        }
+      }
+    }
+  ]
+}

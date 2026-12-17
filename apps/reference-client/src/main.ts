@@ -50,7 +50,8 @@ async function connect(saved: Saved, onStage?: (stage: string) => void) {
 function showError(error: unknown) {
   const message = error instanceof PrivatePayError ? error.message : "Something went wrong. Try again.";
   console.error(error);
-  // nosemgrep: the message is escaped by html().
+  // The message is escaped by html().
+  // nosemgrep: typescript.react.security.audit.react-unsanitized-method.react-unsanitized-method
   app.insertAdjacentHTML("beforeend", `<p class="error" data-testid="error">${html(message)}</p>`);
 }
 
