@@ -5,7 +5,11 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import pg from "pg";
 
+import { Keypair } from "@stellar/stellar-sdk";
+
+import { accountRoutes } from "./accounts.ts";
 import { createApp } from "./app.ts";
+import { type AdminSigner, cliAdmin, keypairAdmin, stellarChain } from "./chain.ts";
 import { readDeployment } from "./config.ts";
 import { migrate, pgDb } from "./db.ts";
 
@@ -15,6 +19,24 @@ const db = pgDb(new pg.Pool({ connectionString: need("DATABASE_URL"), max: 10 })
 const applied = await migrate(db, join(import.meta.dirname, "..", "migrations"));
 if (applied.length) console.log(`[network] migrations applied: ${applied.join(", ")}`);
 
-const app = createApp({ db, deployment: readDeployment(), audience: need("NETWORK_AUDIENCE"), peerHeader: process.env.PEER_HEADER });
+const deployment = readDeployment();
+// The allowlist admin signs admissions: a secret in the host's variables, or a
+// Stellar CLI identity on a developer's machine. Without either, activation answers 502.
+const admin: AdminSigner = process.env.ASP_ADMIN_SECRET
+  ? keypairAdmin(Keypair.fromSecret(process.env.ASP_ADMIN_SECRET), deployment.networkPassphrase)
+  : process.env.ASP_ADMIN_IDENTITY
+    ? cliAdmin(process.env.ASP_ADMIN_IDENTITY)
+    : async () => {
+        throw new Error("no allowlist admin configured");
+      };
+const chain = stellarChain(deployment, admin);
+
+const app = createApp({
+  db,
+  deployment,
+  audience: need("NETWORK_AUDIENCE"),
+  peerHeader: process.env.PEER_HEADER,
+  routes: (parts) => accountRoutes(parts, chain),
+});
 const port = Number(process.env.PORT ?? 8090);
 createServer((request, response) => void app.handle(request, response)).listen(port, () => console.log(`[network] listening on ${port}`));

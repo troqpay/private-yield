@@ -29,6 +29,7 @@ export interface AppOptions {
 export interface AppParts {
   db: Db;
   deployment: Deployment;
+  audience: string;
   now: () => Date;
 }
 
@@ -72,7 +73,7 @@ export function createApp(options: AppOptions) {
     },
     { method: "GET", path: "/v1/sessions/current", auth: true, handle: async (ctx) => ({ body: { account: ctx.account } }) },
   ];
-  const routes = [...base, ...(options.routes?.({ db, deployment, now }) ?? [])].map((route) => ({ ...route, match: matcher(route.path) }));
+  const routes = [...base, ...(options.routes?.({ db, deployment, audience, now }) ?? [])].map((route) => ({ ...route, match: matcher(route.path) }));
 
   async function accountOf(request: IncomingMessage): Promise<string> {
     const token = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.authorization ?? "")?.[1];

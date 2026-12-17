@@ -113,6 +113,102 @@
           }
         ]
       }
+    },
+    "/v1/accounts/activate": {
+      "post": {
+        "summary": "Admit the session's account to the pool's allowlist",
+        "description": "The account must have registered its privacy keys on the network. The service checks sha256(noteKey || encryptionKey) against the registry, computes the allowlist leaf from noteKey and membershipBlinding and adds it once. A second call answers the first admission.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Activation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Admitted now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admission"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Admitted before",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admission"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/accounts/{account}/capabilities": {
+      "get": {
+        "summary": "What an account can do on the network",
+        "parameters": [
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Account"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "State",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Capabilities"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/.well-known/privatepay.json": {
+      "get": {
+        "summary": "Profiles, networks, settlements and contracts this service works with",
+        "responses": {
+          "200": {
+            "description": "Discovery document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WellKnown"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -213,6 +309,142 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "Activation": {
+        "type": "object",
+        "required": [
+          "account",
+          "noteKey",
+          "encryptionKey",
+          "membershipBlinding"
+        ],
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/Account"
+          },
+          "noteKey": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]{64}$"
+          },
+          "encryptionKey": {
+            "type": "string",
+            "pattern": "^0x([0-9a-f]{2})+$"
+          },
+          "membershipBlinding": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]{64}$"
+          }
+        }
+      },
+      "Admission": {
+        "type": "object",
+        "required": [
+          "account",
+          "status",
+          "transaction"
+        ],
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/Account"
+          },
+          "status": {
+            "const": "admitted"
+          },
+          "transaction": {
+            "type": "string"
+          }
+        }
+      },
+      "Settlement": {
+        "type": "object",
+        "required": [
+          "network",
+          "currency",
+          "pool",
+          "asset"
+        ],
+        "properties": {
+          "network": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "pool": {
+            "type": "string"
+          },
+          "asset": {
+            "type": "string"
+          }
+        }
+      },
+      "Capabilities": {
+        "type": "object",
+        "required": [
+          "account",
+          "state",
+          "accepts"
+        ],
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/Account"
+          },
+          "state": {
+            "enum": [
+              "missing",
+              "unregistered",
+              "registered",
+              "admitted",
+              "blocked"
+            ]
+          },
+          "accepts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Settlement"
+            }
+          }
+        }
+      },
+      "WellKnown": {
+        "type": "object",
+        "required": [
+          "profiles",
+          "networks",
+          "service",
+          "settlements",
+          "limits",
+          "contracts"
+        ],
+        "properties": {
+          "profiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "service": {
+            "type": "string"
+          },
+          "settlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Settlement"
+            }
+          },
+          "limits": {
+            "type": "object"
+          },
+          "contracts": {
+            "type": "object"
           }
         }
       }
