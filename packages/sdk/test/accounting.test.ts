@@ -35,7 +35,7 @@ const run = (world: World, ...ops: Op[]) =>
 
 const refusal = (world: World, op: Op) => {
   const result = attempt(world, op);
-  expect(result.world).toBe(world);
+  if (result.refusal) expect(result.world).toBe(world);
   return result.refusal && `${result.refusal.by}: ${result.refusal.code}`;
 };
 
@@ -161,6 +161,28 @@ describe("accounting model", () => {
       expect(locked.vault.report.lockedFee).toBe(world.vault.report.gainsOrLosses / 5n);
       expect(netFunds(locked)).toBe(netFunds(world) - locked.vault.report.lockedFee);
     });
+  });
+
+  it("cannot pay the fee, or invest with one locked, while DeFindex's receiver cannot hold the asset", () => {
+    // The testnet deployment is in this state: the receiver has no trustline to Blend's test USDC.
+    let world = run(
+      newWorld(RATE, { other: 50_000n * UNIT, a: 1_010n * UNIT }),
+      { kind: "strategyDeposit", from: "other", amount: 50_000n * UNIT },
+      { kind: "deposit", from: "a", amount: 1_000n * UNIT, invest: true },
+      { kind: "invest", amount: 1_000n * UNIT },
+      { kind: "rate", bRate: (RATE * 101n) / 100n },
+      { kind: "deposit", from: "a", amount: 10n * UNIT, invest: false },
+    );
+    world = { ...world, protocolFeeReceiverCanHold: false };
+    const { lockedFee } = world.vault.report;
+    expect(lockedFee).toBeGreaterThan(0n);
+    expect(refusal(world, { kind: "distributeFees" })).toBe("token: TrustlineMissing");
+    expect(refusal(world, { kind: "invest", amount: 10n * UNIT })).toBe("token: TrustlineMissing");
+
+    // Deposits that invest and redemptions do not pay the fee out, so they go on.
+    expect(refusal(world, { kind: "redeem", from: "a", shares: UNIT })).toBeUndefined();
+    const released = run(world, { kind: "releaseFees", amount: lockedFee }, { kind: "invest", amount: 10n * UNIT });
+    expect(released.vault.idle).toBeLessThan(10n);
   });
 
   it("returns the deposit and the net yield over a full cycle, less fees, rounding and the locked units", () => {

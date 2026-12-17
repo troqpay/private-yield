@@ -56,7 +56,8 @@ strategy leaves 1,000 strategy shares there for good.
 
 ## DeFindex behaviours the model keeps
 
-Found by the random sequences and kept because the contracts do the same:
+The first three were found by the random sequences and the fourth on testnet.
+The model keeps them because the contracts do the same:
 
 1. **An investment forgets a booked loss.** `rebalance` with `Invest`
    overwrites the vault's booked result, so gains that only recover an earlier
@@ -68,6 +69,13 @@ Found by the random sequences and kept because the contracts do the same:
    vault refuses reads, deposits and withdrawals (`WrongLockedFees`). Interest
    ends it if the gap is small; otherwise the manager gives the fee back with
    `release_fees` and sets the rate to 0 and back with `lock_fees`.
+
+4. **The fee needs a receiver that can hold the asset.** Every payout sends
+   DeFindex its part, so while its receiving account has no trustline to the
+   asset, `distribute_fees` fails, and so does any `rebalance` with a fee
+   locked. Testnet is in this state: the manager gives the fee back with
+   `release_fees` before investing. Deposits, also those that invest, and
+   redemptions pay no fee out and go on as usual.
 
 On testnet, where Blend's rate has only risen, the losses the vault books are
 the strategy's rounding, a few units, so the first two cost holders at most a

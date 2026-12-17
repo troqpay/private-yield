@@ -98,13 +98,17 @@ export function recordTransactions(step: string, hashes: string[]): void {
 export const i128 = (value: bigint | number | string) => nativeToScVal(BigInt(value), { type: "i128" });
 export const address = (value: string) => Address.fromString(value).toScVal();
 
-/** Simulates a contract call from a throwaway source. Returns the decoded value and the ledger it was read at. */
+/**
+ * Simulates a contract call, from a throwaway source unless the call needs
+ * someone's authorization. Returns the decoded value and the ledger it was read at.
+ */
 export async function simulateAt<T = unknown>(
   contractId: string,
   fn: string,
   args: xdr.ScVal[] = [],
+  source = Keypair.random().publicKey(),
 ): Promise<{ value: T; ledger: number }> {
-  const transaction = new TransactionBuilder(new Account(Keypair.random().publicKey(), "0"), {
+  const transaction = new TransactionBuilder(new Account(source, "0"), {
     fee: "100",
     networkPassphrase: PASSPHRASE,
   })

@@ -2,7 +2,7 @@
 // them. `apply` runs one transaction: it returns the next state, or throws a
 // `Refusal` and leaves the given state as it was, like a reverted transaction.
 
-import { credit, debit, Refusal } from "./math.ts";
+import { credit, debit, refuse, Refusal } from "./math.ts";
 import { claimFees, type PoolState, poolDeposit, poolTransfer, poolWithdraw } from "./pool.ts";
 import { harvest, setRate, type StrategyState, strategyDeposit, strategyWithdraw } from "./strategy.ts";
 import {
@@ -28,6 +28,12 @@ export interface World {
   feeReceiver: string;
   /** Receives DeFindex's part of the fee. */
   protocolFeeReceiver: string;
+  /**
+   * Whether that account has a trustline to the asset. Without one the fee
+   * cannot be paid, and every call that pays it reverts: `distribute_fees`,
+   * and `rebalance` while there is a locked fee.
+   */
+  protocolFeeReceiverCanHold: boolean;
 }
 
 export type Op =
@@ -98,10 +104,12 @@ export function newWorld(bRate: bigint, usdc: Record<string, bigint> = {}): Worl
     usdc: { ...usdc },
     feeReceiver: "fees",
     protocolFeeReceiver: "defindex",
+    protocolFeeReceiverCanHold: true,
   };
 }
 
 function payFees(world: World, fees: FeesPaid) {
+  if (fees.vaultFee + fees.protocolFee > 0n && !world.protocolFeeReceiverCanHold) refuse("token", "TrustlineMissing");
   if (fees.vaultFee > 0n) credit(world.usdc, world.feeReceiver, fees.vaultFee);
   if (fees.protocolFee > 0n) credit(world.usdc, world.protocolFeeReceiver, fees.protocolFee);
 }
