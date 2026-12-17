@@ -24,6 +24,7 @@
     "src",
     "packages",
     "server",
+    "services",
     "tests",
     "scripts/testnet",
     "vite.config.ts"

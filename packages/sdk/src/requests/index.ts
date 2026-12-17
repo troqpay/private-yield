@@ -3,3 +3,4 @@
 
 export * from "./canonical.ts";
 export * from "./request.ts";
+export * from "../signing.ts";
