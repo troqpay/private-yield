@@ -1,8 +1,9 @@
 // Calls the real contracts to see what they refuse. A simulation runs the same
 // contract code on the network's current state and sends nothing.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { Account, Address, Contract, Keypair, nativeToScVal, rpc, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
-import { PASSPHRASE, server } from "../lib.ts";
+import { CONFIG_DIR, fail, PASSPHRASE, server } from "../lib.ts";
 import { assetId, deployments, poolId, vaultId } from "../reconcile/read.ts";
 import type { RefusedCase } from "./check.ts";
 
@@ -58,12 +59,41 @@ export async function tryCall(call: Call): Promise<{ refusal?: ContractRefusal; 
   return { refusal, ledger: result.latestLedger };
 }
 
+type Transacts = Record<"deposit" | "payment", { hash: string; args: string[] }>;
 /**
- * The arguments of a deposit and of a private payment the network accepted in
- * the recorded cycle. They are public, and RPC forgets transactions after a
- * week, so they are kept here.
+ * The arguments of a deposit into the pool and of a private payment that the
+ * network accepted in the deployment's full cycle. They are public, and RPC
+ * forgets transactions after a week, so full-run.ts keeps them next to the
+ * deployment's configuration.
  */
-const recorded = JSON.parse(readFileSync(new URL("transact.json", import.meta.url), "utf8")) as Record<"deposit" | "payment", { hash: string; args: string[] }>;
+const TRANSACTS = join(CONFIG_DIR, "transact.json");
+let recorded: Transacts | undefined;
+const recordedCalls = () =>
+  (recorded ??= existsSync(TRANSACTS)
+    ? (JSON.parse(readFileSync(TRANSACTS, "utf8")) as Transacts)
+    : fail("no transact.json in the deployment: run scripts/testnet/full-run.ts first, the refusals reuse its proofs"));
+
+/** The arguments of a confirmed call to the pool's `transact`, read back from RPC. */
+async function transactArgs(hash: string): Promise<string[]> {
+  const response = await server.getTransaction(hash);
+  if (response.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`transaction ${hash} is ${response.status}`);
+  const envelope = response.envelopeXdr;
+  const transaction =
+    envelope.switch().name === "envelopeTypeTxFeeBump" ? envelope.feeBump().tx().innerTx().v1().tx() : envelope.v1().tx();
+  const call = transaction.operations()[0].body().invokeHostFunctionOp().hostFunction().invokeContract();
+  if (call.functionName().toString() !== "transact") throw new Error(`transaction ${hash} does not call transact`);
+  return call.args().map((arg) => arg.toXDR("base64"));
+}
+
+/** Keeps the proofs of a pool deposit and of a private payment for the refusals. */
+export async function keepTransacts(deposit: string, payment: string): Promise<void> {
+  const calls: Transacts = {
+    deposit: { hash: deposit, args: await transactArgs(deposit) },
+    payment: { hash: payment, args: await transactArgs(payment) },
+  };
+  writeFileSync(TRANSACTS, `${JSON.stringify(calls, null, 2)}\n`);
+  recorded = calls;
+}
 
 const withFields = (map: xdr.ScVal, fields: Record<string, xdr.ScVal>) =>
   xdr.ScVal.scvMap(
@@ -75,7 +105,7 @@ export const i256 = (value: bigint) => nativeToScVal(value, { type: "i256" });
 
 /** A recorded call to the pool, with some fields of its proof or of its public part changed. */
 export function poolCall(kind: "deposit" | "payment", source: string, changes: { proof?: Record<string, xdr.ScVal>; public?: Record<string, xdr.ScVal> } = {}): Call {
-  const [proof, ext] = recorded[kind].args.map((arg) => xdr.ScVal.fromXDR(arg, "base64"));
+  const [proof, ext] = recordedCalls()[kind].args.map((arg) => xdr.ScVal.fromXDR(arg, "base64"));
   return {
     contract: poolId,
     fn: "transact",

@@ -4,9 +4,9 @@
 // secret key enters these scripts, their output or the repository. Reads go
 // straight to Stellar RPC.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   Account,
@@ -27,7 +27,8 @@ export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const server = new rpc.Server(RPC_URL);
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-export const CONFIG_DIR = join(ROOT, "deployments", "testnet", "v2");
+/** The deployment the scripts work on: this repository's, or your own (docs/reproduce.md). */
+export const CONFIG_DIR = process.env.PP_DEPLOYMENT_DIR ? resolve(process.env.PP_DEPLOYMENT_DIR) : join(ROOT, "deployments", "testnet", "v2");
 /** Compiled SPP release (contracts, circuits, gvkey-gen, bootnode), outside the repository. */
 export const SPP_HOME = process.env.SPP_HOME ?? join(homedir(), ".local", "share", "privatepay", "spp-0.5.0");
 /** View key files, outside the repository and readable by the owner only. */
@@ -46,16 +47,19 @@ export interface CliResult {
 /** Inclusion fee for every transaction, in stroops: enough to get past brief surges. */
 export const INCLUSION_FEE = "10000";
 
-/** Runs the Stellar CLI against testnet. Throws with the CLI's last error lines on failure. */
+/** The CLI's error on one line. Its transaction results span many, with the reason in the middle. */
+function errorIn(log: string): string {
+  const start = log.lastIndexOf("error:");
+  return log.slice(Math.max(start, 0)).replace(/\s+/g, " ").trim().slice(0, 400);
+}
+
+/** Runs the Stellar CLI against testnet. Throws with the CLI's error on failure. */
 export function stellar(args: string[]): CliResult {
   const result = spawnSync("stellar", args, {
     encoding: "utf8",
     env: { ...process.env, NO_COLOR: "1", STELLAR_NETWORK: NETWORK, STELLAR_INCLUSION_FEE: INCLUSION_FEE },
   });
-  if (result.status !== 0) {
-    const tail = (result.stderr || result.stdout).trim().split("\n").slice(-4).join(" | ");
-    throw new Error(`stellar ${args.slice(0, 3).join(" ")}: ${tail}`);
-  }
+  if (result.status !== 0) throw new Error(`stellar ${args.slice(0, 3).join(" ")}: ${errorIn(result.stderr || result.stdout)}`);
   return { stdout: result.stdout.trim(), hashes: transactionHashes(result.stderr) };
 }
 
@@ -77,6 +81,7 @@ export function readJson<T>(file: string, fallback: T): T {
 }
 
 export function writeJson(file: string, data: unknown): void {
+  mkdirSync(CONFIG_DIR, { recursive: true });
   writeFileSync(join(CONFIG_DIR, file), `${JSON.stringify(data, null, 2)}\n`);
 }
 

@@ -1,6 +1,7 @@
 // Sends transactions for the recorded runs. Signing stays in the Stellar and
 // SPP CLIs, with named identities: no key enters these scripts or their output.
 import { spawnSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { CONFIG_DIR, fail, INCLUSION_FEE, NETWORK, SPP_HOME, stellar } from "./lib.ts";
@@ -16,21 +17,26 @@ export function invoke(contract: string, signer: string, fn: string, ...args: st
 }
 
 /** The local wallet of each account. `pp-admin` has one only to show that an account off the allowlist is refused. */
-const walletOf = (account: string) => join(WALLETS_DIR, account === "pp-admin" ? "outsider" : account.replace("pp-test-", ""));
+export const walletOf = (account: string) => join(WALLETS_DIR, account === "pp-admin" ? "outsider" : account.replace(/^pp-(test-)?/, ""));
 
-/** Runs the SPP CLI on one wallet. Returns its JSON, or the message it refused with. */
-export function trySpp<T>(account: string, ...args: string[]): { value: T } | { refusal: string } {
+/**
+ * Runs the SPP CLI on one wallet. Returns its JSON, or the message it refused with. `input` goes to its
+ * standard input. Some commands, such as `onboard`, print nothing when they succeed.
+ */
+export function trySpp<T>(account: string, args: string[], input?: string): { value: T } | { refusal: string } {
+  // The wallet holds the account's private keys: only its owner may open the folder.
+  mkdirSync(walletOf(account), { recursive: true, mode: 0o700 });
   const result = spawnSync(
     "spp",
     ["--deployment", CONFIG_DIR, "--circuits-dir", join(SPP_HOME, "circuits"), "--data-dir", walletOf(account), ...args, "--account", account, "--json"],
-    { encoding: "utf8", env: { ...process.env, NO_COLOR: "1", STELLAR_INCLUSION_FEE: INCLUSION_FEE }, maxBuffer: 1 << 26 },
+    { encoding: "utf8", input, env: { ...process.env, NO_COLOR: "1", STELLAR_INCLUSION_FEE: INCLUSION_FEE }, maxBuffer: 1 << 26 },
   );
   if (result.status !== 0) return { refusal: result.stderr.trim().split("\n").at(-1) ?? "" };
-  return { value: JSON.parse(result.stdout) as T };
+  return { value: (result.stdout.trim() ? JSON.parse(result.stdout) : undefined) as T };
 }
 
 function spp<T>(account: string, ...args: string[]): T {
-  const result = trySpp<T>(account, ...args);
+  const result = trySpp<T>(account, args);
   return "refusal" in result ? fail(`spp ${args[0]}: ${result.refusal}`) : result.value;
 }
 

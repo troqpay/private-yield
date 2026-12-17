@@ -82,7 +82,7 @@ async function refusedOnNetwork(title: string, expected: RefusedCase["expected"]
 }
 
 function refusedByWallet(title: string, code: string, account: string, ...args: string[]): RefusedCase {
-  const result = trySpp(account, ...args);
+  const result = trySpp(account, args);
   return { title, how: "wallet", expected: { by: "wallet", code }, got: "refusal" in result ? { by: "wallet", message: result.refusal.replace(/^Error: /, "") } : null };
 }
 

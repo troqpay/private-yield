@@ -18,6 +18,7 @@ import { xdr } from "@stellar/stellar-sdk";
 import type { Op } from "../../packages/sdk/src/accounting/index.ts";
 import { fromJson, toJson } from "./json.ts";
 import { address, fail, i128, NETWORK, ROOT, simulateAt } from "./lib.ts";
+import { keepTransacts } from "./failures/contract.ts";
 import { recordTransaction } from "./full-run/record.ts";
 import { replay, type Run, summary } from "./full-run/replay.ts";
 import { units } from "./reconcile/checks.ts";
@@ -166,6 +167,9 @@ for (const plan of PLAN.slice(run.steps.length)) {
 run.notes.end = { [A]: notesOf(A), [B]: notesOf(B) };
 run.lastExit = await lastExit();
 save();
+// The refusals (failures.ts) replay this deposit and this payment with changes.
+const hashOf = (kind: Op["kind"]) => run.steps.find((step) => step.op.kind === kind)?.tx?.hash ?? fail(`no ${kind} in the run`);
+await keepTransacts(hashOf("poolDeposit"), hashOf("pay"));
 
 const result = replay(run);
 writeFileSync(file.replace(/\.json$/, ".md"), summary(run, result));

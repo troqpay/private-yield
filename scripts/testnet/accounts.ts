@@ -1,6 +1,10 @@
 // Creates the testnet accounts of the v2 deployment and the pool's view key.
 //
 //   node scripts/testnet/accounts.ts
+//   node scripts/testnet/accounts.ts --small   test USDC for one full cycle only
+//
+// The testnet exchange has little of Blend's USDC, so a second deployment in the
+// same days may not find the 1,150 that the first form buys; --small buys 350.
 //
 // Safe to run again: an existing identity is reused, a funded account is left
 // alone and test USDC is bought only up to each account's target. The Stellar
@@ -24,9 +28,11 @@ const USDC_LINE = `${USDC.code}:${USDC.issuer}`;
 // The testnet DEX has no direct XLM market for Blend's USDC. Its liquidity is
 // against Circle's test USDC, so the purchase goes XLM -> Circle USDC -> Blend USDC.
 const PATH_VIA = "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
-/** Highest price paid on the testnet DEX, in XLM per USDC. */
-const MAX_XLM_PER_USDC = 3n;
+/** Most XLM one purchase may spend. Friendbot gives 10,000, worth nothing, so only the fees need to be left. */
+const MAX_XLM = 8_000n;
 const STROOPS = 10_000_000n;
+const SMALL: Record<string, number> = { "pp-treasury": 200, "pp-test-a": 150 };
+const targets = process.argv.includes("--small") ? SMALL : {};
 
 interface Plan {
   role: string;
@@ -88,7 +94,7 @@ async function ensureAccount(name: string, plan: Plan): Promise<string> {
     balance = 0n;
     console.log(`${name}: USDC trustline ${hashes.join(", ")}`);
   }
-  const missing = BigInt(plan.usdc) * STROOPS - balance;
+  const missing = BigInt(targets[name] ?? plan.usdc) * STROOPS - balance;
   if (missing > 0n && plan.from === "treasury") {
     const { hashes } = stellar([
       "tx", "new", "payment",
@@ -104,7 +110,7 @@ async function ensureAccount(name: string, plan: Plan): Promise<string> {
       "tx", "new", "path-payment-strict-receive",
       "--source-account", name,
       "--send-asset", "native",
-      "--send-max", String(missing * MAX_XLM_PER_USDC),
+      "--send-max", String(MAX_XLM * STROOPS),
       "--destination", address,
       "--dest-asset", USDC_LINE,
       "--dest-amount", String(missing),
