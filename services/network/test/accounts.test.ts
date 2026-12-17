@@ -155,5 +155,11 @@ describe("discovery", () => {
     expect(known.profiles).toEqual(["privatepay/1"]);
     expect(known.settlements).toEqual([readDeployment().settlement]);
     expect(known.limits.maxValiditySeconds).toBe(30 * 24 * 60 * 60);
+    expect(known.bootnode).toBeNull();
+  });
+
+  it("names the bootnode when the service has one", async () => {
+    service = await startService({ routes: (parts) => accountRoutes(parts, fakeChain().chain, { bootnode: "https://bootnode.test" }) });
+    expect((await wellKnown(service.url)).bootnode).toBe("https://bootnode.test");
   });
 });

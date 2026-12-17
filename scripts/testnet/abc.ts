@@ -6,18 +6,25 @@
 // The auditor must be running: each payment counts once it is confirmed.
 //
 //   node scripts/testnet/abc.ts [service url]   (default http://127.0.0.1:8092)
+//   node scripts/testnet/abc.ts --hosted        (the apps and service on Railway)
 //
-// The service's MEMBER_APPS must list TroqPay at http://127.0.0.1:5181/.
+// Locally, the service's MEMBER_APPS must list TroqPay at http://127.0.0.1:5181/.
 import { chromium, type Page } from "playwright-core";
 import { createServer } from "vite";
 
-const service = process.argv[2] ?? "http://127.0.0.1:8092";
+const HOSTED = {
+  service: "https://network-testnet.up.railway.app",
+  reference: "https://reference-client-testnet.up.railway.app/",
+  troqpay: "https://troqpay-app-testnet.up.railway.app/",
+};
+const hosted = process.argv.includes("--hosted");
+const service = hosted ? HOSTED.service : (process.argv[2] ?? "http://127.0.0.1:8092");
 process.env.VITE_NETWORK_URL = service;
 const config = (app: string) => new URL(`../../apps/${app}/vite.config.ts`, import.meta.url).pathname;
-const servers = [await createServer({ configFile: config("reference-client"), logLevel: "warn" }), await createServer({ configFile: config("troqpay"), logLevel: "warn" })];
+const servers = hosted ? [] : [await createServer({ configFile: config("reference-client"), logLevel: "warn" }), await createServer({ configFile: config("troqpay"), logLevel: "warn" })];
 for (const server of servers) await server.listen();
-const REFERENCE = "http://127.0.0.1:5180/";
-const TROQPAY = "http://127.0.0.1:5181/";
+const REFERENCE = hosted ? HOSTED.reference : "http://127.0.0.1:5180/";
+const TROQPAY = hosted ? HOSTED.troqpay : "http://127.0.0.1:5181/";
 
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const started = Date.now();

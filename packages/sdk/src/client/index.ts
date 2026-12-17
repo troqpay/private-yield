@@ -30,6 +30,7 @@ export interface ConnectOptions {
   circuitsBaseUrl: string;
   /** 32 random bytes that encrypt the SPP SDK's local database; keep them with the wallet. */
   databaseKey: Uint8Array;
+  /** The pool's event archive; by default the one the service announces. */
   bootnodeUrl?: string;
   /** Progress for the screens: "Preparing your account" and the like. */
   onStage?: (stage: string) => void;
@@ -83,7 +84,7 @@ export class PrivatePay {
     };
     const [known, deployment] = await Promise.all([get("/.well-known/privatepay.json"), get("/v1/deployment")]);
     if (!known.profiles.includes("privatepay/1")) throw new PrivatePayError("UnknownProfile", "the service does not speak privatepay/1");
-    return new PrivatePay(options, known.settlements[0], deployment);
+    return new PrivatePay({ ...options, bootnodeUrl: options.bootnodeUrl ?? known.bootnode ?? undefined }, known.settlements[0], deployment);
   }
 
   get address() {

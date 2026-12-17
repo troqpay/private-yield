@@ -22,6 +22,8 @@ export interface WellKnown {
   service: string;
   settlements: Settlement[];
   limits: { maxValiditySeconds: number };
+  /** The pool's event archive, or null when the service names none. */
+  bootnode?: string | null;
   contracts: { publicKeyRegistry: string; allowlist: string; blocklist: string };
 }
 

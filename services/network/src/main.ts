@@ -60,7 +60,7 @@ const app = createApp({
   deployment,
   audience: need("NETWORK_AUDIENCE"),
   peerHeader: process.env.PEER_HEADER,
-  routes: (parts) => [...accountRoutes(parts, chain), ...requestRoutes(parts, prices), ...publicRoutes(parts, { apps }), ...relayRoutes(parts, relayers)],
+  routes: (parts) => [...accountRoutes(parts, chain, { bootnode: process.env.BOOTNODE_URL }), ...requestRoutes(parts, prices), ...publicRoutes(parts, { apps }), ...relayRoutes(parts, relayers)],
 });
 const port = Number(process.env.PORT ?? 8090);
 createServer((request, response) => void app.handle(request, response)).listen(port, () => console.log(`[network] listening on ${port}`));

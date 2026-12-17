@@ -913,6 +913,13 @@
           },
           "contracts": {
             "type": "object"
+          },
+          "bootnode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The SPP bootnode that keeps the pool's event archive, for wallets whose RPC no longer has the early history"
           }
         }
       },
