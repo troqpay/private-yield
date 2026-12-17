@@ -4,10 +4,9 @@
 // short session token.
 
 import { StrKey } from "@stellar/stellar-sdk";
-import { Buffer } from "buffer";
 
 import { canonicalize } from "./requests/canonical.ts";
-import { type MessageSigner, verifyMessage } from "./signing.ts";
+import { type MessageSigner, toBase64Url, verifyMessage } from "./signing.ts";
 
 export const SESSION_PREFIX = "privatepay/1:session\n";
 /** How far a proof's time may be from the service's clock. */
@@ -38,7 +37,7 @@ export const sessionText = (claim: SessionClaim) => SESSION_PREFIX + canonicaliz
 export async function proveSession(account: string, audience: string, sign: MessageSigner, now = new Date()): Promise<SessionProof> {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
-  const session = { account, audience, issuedAt: now.toISOString().replace(/\.[0-9]{3}Z$/, "Z"), nonce: Buffer.from(bytes).toString("base64url") };
+  const session = { account, audience, issuedAt: now.toISOString().replace(/\.[0-9]{3}Z$/, "Z"), nonce: toBase64Url(bytes) };
   return { session, signature: await sign(sessionText(session)) };
 }
 

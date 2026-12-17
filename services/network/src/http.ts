@@ -59,7 +59,8 @@ export interface Route {
   path: string;
   /** Needs a session; the session's account is ctx.account. */
   auth: boolean;
-  handle: (ctx: Context) => Promise<{ status?: number; body: unknown }>;
+  /** JSON in `body`, or a page in `html`. */
+  handle: (ctx: Context) => Promise<{ status?: number; body?: unknown; html?: string }>;
 }
 
 export function matcher(path: string): (pathname: string) => Record<string, string> | null {
@@ -70,3 +71,18 @@ export function matcher(path: string): (pathname: string) => Record<string, stri
     return match ? Object.fromEntries(names.map((name, index) => [name, decodeURIComponent(match[index + 1])])) : null;
   };
 }
+
+export function sendHtml(response: ServerResponse, status: number, html: string): void {
+  response.writeHead(status, {
+    "Content-Type": "text/html; charset=utf-8",
+    "Content-Length": Buffer.byteLength(html),
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "Referrer-Policy": "no-referrer",
+  });
+  response.end(html);
+}
+
+export const escapeHtml = (text: string) =>
+  text.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);

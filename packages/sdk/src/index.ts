@@ -4,3 +4,4 @@ export * from "./accounting/index.ts";
 export * from "./requests/index.ts";
 export * from "./session.ts";
 export * from "./network/index.ts";
+export * from "./client/index.ts";

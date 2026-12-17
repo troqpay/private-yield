@@ -1,0 +1,230 @@
+// The PrivatePay Network client for browsers: one object that signs in to the
+// network service, funds a testnet account, activates private receiving,
+// creates and opens payment requests, and reads the protected balance.
+//
+//   const pay = await PrivatePay.connect({ service, member: "reference-client", wallet, spp, circuitsBaseUrl, databaseKey });
+//   await pay.activate();
+//   const { link } = await pay.requests.create({ amount: "250", reference: "INV-2031", expiresIn: 7 * 86400, payee });
+import { Networks, rpc, Transaction } from "@stellar/stellar-sdk";
+import type * as Spp from "spp-sdk";
+
+import { type Capabilities, capabilities } from "../network/capabilities.ts";
+import { vaultPrice } from "../network/reads.ts";
+import { encodeSignedRequest, newRequest, type PaymentRequest, type Settlement, signRequest, valueOf, verifyRequest } from "../requests/index.ts";
+import { proveSession } from "../session.ts";
+import { sppSigner, type Wallet } from "./wallet.ts";
+
+export * from "./wallet.ts";
+
+type SppModule = typeof Spp;
+
+export interface ConnectOptions {
+  /** The network service, e.g. https://network.example. */
+  service: string;
+  /** This application's member id, written into its requests. */
+  member: string;
+  wallet: Wallet;
+  /** The SPP SDK 0.5.0 module (`import * as spp from "stellar-private-payments"`). */
+  spp: SppModule;
+  /** Where the SPP circuits are served, ending in /. */
+  circuitsBaseUrl: string;
+  /** 32 random bytes that encrypt the SPP SDK's local database; keep them with the wallet. */
+  databaseKey: Uint8Array;
+  bootnodeUrl?: string;
+  /** Progress for the screens: "Preparing your account" and the like. */
+  onStage?: (stage: string) => void;
+}
+
+export class PrivatePayError extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = "PrivatePayError";
+    this.code = code;
+  }
+}
+
+export class PrivatePay {
+  readonly options: ConnectOptions;
+  readonly settlement: Settlement;
+  private readonly server: rpc.Server;
+  private readonly registry: string;
+  private readonly deployments: Spp.ContractConfigInput & { rpcUrl: string; networkPassphrase: string };
+  private readonly circuits: unknown;
+  private token: { value: string; until: number } | null = null;
+  private client: Awaited<ReturnType<SppModule["Client"]["new"]>> | null = null;
+  private account: Awaited<ReturnType<NonNullable<PrivatePay["client"]>["account"]>> | null = null;
+
+  private constructor(options: ConnectOptions, settlement: Settlement, deployment: { deployments: any; circuits: unknown }) {
+    this.options = options;
+    this.settlement = settlement;
+    this.deployments = deployment.deployments;
+    this.circuits = deployment.circuits;
+    if (this.deployments.networkPassphrase !== Networks.TESTNET) throw new PrivatePayError("WrongNetwork", "the network service is not on testnet");
+    this.server = new rpc.Server(this.deployments.rpcUrl);
+    this.registry = this.deployments.public_key_registry;
+  }
+
+  static async connect(options: ConnectOptions): Promise<PrivatePay> {
+    const get = async (path: string) => {
+      const response = await fetch(new URL(path, options.service));
+      if (!response.ok) throw new PrivatePayError("ServiceDown", `${path} answered ${response.status}`);
+      return response.json();
+    };
+    const [known, deployment] = await Promise.all([get("/.well-known/privatepay.json"), get("/v1/deployment")]);
+    if (!known.profiles.includes("privatepay/1")) throw new PrivatePayError("UnknownProfile", "the service does not speak privatepay/1");
+    return new PrivatePay(options, known.settlements[0], deployment);
+  }
+
+  get address() {
+    return this.options.wallet.address;
+  }
+
+  private stage(text: string) {
+    this.options.onStage?.(text);
+  }
+
+  /** Calls the service as the wallet's account, signing in when needed. */
+  async call<T = any>(method: "GET" | "POST", path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
+    if (!this.token || this.token.until < Date.now() + 60_000) {
+      const known = await (await fetch(new URL("/.well-known/privatepay.json", this.options.service))).json();
+      const proof = await proveSession(this.address, known.service, (message) => this.options.wallet.signMessage(message));
+      const session = await this.raw("POST", "/v1/sessions", proof);
+      this.token = { value: session.token, until: Date.parse(session.expiresAt) };
+    }
+    return this.raw<T>(method, path, body, this.token.value, idempotencyKey);
+  }
+
+  private async raw<T = any>(method: string, path: string, body?: unknown, token?: string, idempotencyKey?: string): Promise<T> {
+    const response = await fetch(new URL(path, this.options.service), {
+      method,
+      headers: {
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const answer = await response.json();
+    if (!response.ok) throw new PrivatePayError(answer.error ?? "Failed", answer.message ?? `${path} answered ${response.status}`);
+    return answer as T;
+  }
+
+  /** Testnet only: XLM from Friendbot for fees, then 1,000 test USDC from Blend's faucet. */
+  async fund(): Promise<void> {
+    this.stage("Opening your account");
+    const friendbot = await fetch(`https://friendbot.stellar.org/?addr=${this.address}`);
+    if (!friendbot.ok && !(await friendbot.text()).includes("createAccountAlreadyExist")) throw new PrivatePayError("FundingFailed", "Friendbot did not fund the account");
+    this.stage("Adding test funds");
+    const { envelope } = await this.call<{ envelope: string }>("POST", "/v1/faucet", {});
+    const transaction = new Transaction(envelope, Networks.TESTNET);
+    // Sign only trustlines for this account and payments into it.
+    for (const operation of transaction.operations) {
+      const own = (operation.source ?? transaction.source) === this.address;
+      const fine = (operation.type === "changeTrust" && own) || (operation.type === "payment" && !own && operation.destination === this.address);
+      if (!fine || transaction.source === this.address) throw new PrivatePayError("FundingFailed", "the faucet sent a transaction this wallet will not sign");
+    }
+    await this.send(await this.options.wallet.signTransaction(envelope, Networks.TESTNET));
+  }
+
+  private async send(envelope: string): Promise<string> {
+    const sent = await this.server.sendTransaction(new Transaction(envelope, Networks.TESTNET));
+    if (sent.status === "ERROR") throw new PrivatePayError("Refused", "the network refused the transaction");
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const result = await this.server.getTransaction(sent.hash);
+      if (result.status === rpc.Api.GetTransactionStatus.SUCCESS) return sent.hash;
+      if (result.status === rpc.Api.GetTransactionStatus.FAILED) throw new PrivatePayError("Failed", `transaction ${sent.hash} failed`);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    throw new PrivatePayError("Timeout", `transaction ${sent.hash} not confirmed`);
+  }
+
+  /** The SPP SDK session for this wallet, opened once. */
+  async privacy() {
+    if (this.account) return this.account;
+    const { spp } = this.options;
+    await spp.default();
+    const key = this.options.databaseKey;
+    const storage = await spp.Storage.open({ keyProvider: () => key, createNew: false }).catch(() =>
+      spp.Storage.open({ keyProvider: () => key, createNew: true }),
+    );
+    this.client = await spp.Client.new({
+      rpcUrl: this.deployments.rpcUrl,
+      storage,
+      contractConfig: this.deployments,
+      circuitLock: this.circuits as never,
+      circuitsBaseUrl: this.options.circuitsBaseUrl,
+      bootnodeUrl: this.options.bootnodeUrl,
+    });
+    this.account = await this.client.account({ networkPassphrase: Networks.TESTNET, userAddress: this.address }, sppSigner(this.options.wallet));
+    return this.account;
+  }
+
+  /** Where this account stands on the network. */
+  status(): Promise<Capabilities> {
+    return capabilities(this.options.service, this.address, { rpc: this.server, registry: this.registry });
+  }
+
+  /**
+   * Turns on private receiving: derives the privacy keys from the wallet,
+   * registers the public ones and asks the network to admit the account.
+   */
+  async activate(): Promise<Capabilities> {
+    let now = await this.status();
+    if (now.state === "admitted") return now;
+    if (now.state === "blocked") throw new PrivatePayError("Blocked", "this account cannot use the network");
+    if (now.state === "missing") await this.fund();
+    this.stage("Preparing your account");
+    const account = await this.privacy();
+    const keys = await account.derivePrivacyKeys();
+    if (!(await account.isRegistered())) await account.registerPublicKeys();
+    this.stage("Admitting your account");
+    await this.call("POST", "/v1/accounts/activate", {
+      account: this.address,
+      noteKey: keys.notePublicKey,
+      encryptionKey: keys.encryptionPublicKey,
+      membershipBlinding: await account.aspSecret(),
+    });
+    now = await this.status();
+    this.stage("Ready to receive");
+    return now;
+  }
+
+  readonly requests = {
+    /** Creates, signs and publishes a request. The link opens the network's neutral page. */
+    create: async (input: { amount: string; reference: string; expiresIn: number; payee: { name: string; country: string } }) => {
+      const request = newRequest({
+        member: this.options.member,
+        payee: { account: this.address, ...input.payee },
+        amount: input.amount,
+        reference: input.reference,
+        settlement: this.settlement,
+        expiresIn: input.expiresIn,
+      });
+      const signed = await signRequest(request, (message) => this.options.wallet.signMessage(message));
+      const published = await this.call<{ id: string }>("POST", "/v1/requests", signed);
+      return { id: published.id, signed, link: new URL(`/r/${published.id}`, this.options.service).toString(), encoded: encodeSignedRequest(signed) };
+    },
+
+    /** Opens a request by id and checks it the way a payer must: signature, settlement, validity and payee. */
+    open: async (id: string) => {
+      const view = await this.raw<{ id: string; status: string; request: unknown }>("GET", `/v1/requests/${id}`);
+      const { id: checked, request } = verifyRequest(view.request, this.settlement);
+      if (checked !== id) throw new PrivatePayError("WrongRequest", "the service sent another request");
+      const payee = await capabilities(this.options.service, request.payee.account, { rpc: this.server, registry: this.registry });
+      if (payee.state !== "admitted") throw new PrivatePayError("PayeeNotReady", "the payee cannot receive private payments");
+      return { id, status: view.status, request: request as PaymentRequest };
+    },
+  };
+
+  /** The protected balance: vault shares in the pool, and what they redeem for in USDC units. */
+  async balance(): Promise<{ shares: bigint; usdc: bigint }> {
+    const account = await this.privacy();
+    const pool = await account.pool({ poolContract: this.settlement.pool });
+    const shares = (await pool.balance()) + (await pool.pendingBalance());
+    if (shares === 0n) return { shares, usdc: 0n };
+    const price = await vaultPrice(this.server, Networks.TESTNET, this.settlement.asset);
+    return { shares, usdc: valueOf(shares, price.supply, price.funds) };
+  }
+}

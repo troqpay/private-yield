@@ -26,3 +26,8 @@ export function verifyMessage(account: string, message: string, signature: strin
   if (!StrKey.isValidEd25519PublicKey(account) || !/^[A-Za-z0-9+/]{86}==$/.test(signature)) return false;
   return Keypair.fromPublicKey(account).verify(sep53Digest(message), Buffer.from(signature, "base64"));
 }
+
+/** Base64url without padding. The browser build of `buffer` has no "base64url" encoding. */
+export const toBase64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+export const fromBase64Url = (text: string) => Buffer.from(text.replace(/-/g, "+").replace(/_/g, "/"), "base64");

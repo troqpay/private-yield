@@ -1,0 +1,150 @@
+// The reference client: a neutral app another network member could build
+// with the SDK alone. A business creates an account, turns on private
+// receiving and shares payment requests.
+import { Keypair } from "@stellar/stellar-sdk";
+import { Buffer } from "buffer";
+import { keypairWallet, PrivatePay, PrivatePayError } from "@troqpay/privatepay";
+
+import "./style.css";
+
+const SERVICE = import.meta.env.VITE_NETWORK_URL ?? "http://127.0.0.1:8092";
+const MEMBER = "reference-client";
+const STORE = "reference-client";
+
+interface Saved {
+  seed: string;
+  databaseKey: string;
+  name: string;
+  country: string;
+  ready: boolean;
+  requests: { id: string; link: string; amount: string; reference: string }[];
+}
+
+const COUNTRIES: [string, string][] = [
+  ["DE", "Germany"], ["GB", "United Kingdom"], ["US", "United States"], ["PT", "Portugal"], ["ES", "Spain"],
+  ["FR", "France"], ["NL", "Netherlands"], ["TR", "Türkiye"], ["BR", "Brazil"], ["MX", "Mexico"], ["AR", "Argentina"],
+];
+
+const app = document.getElementById("app")!;
+const html = (text: string) => text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+const load = (): Saved | null => JSON.parse(localStorage.getItem(STORE) ?? "null");
+const save = (saved: Saved) => localStorage.setItem(STORE, JSON.stringify(saved));
+const usdc = (units: bigint) => (Number(units) / 1e7).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+let session: PrivatePay | null = null;
+async function connect(saved: Saved, onStage?: (stage: string) => void) {
+  if (session) return session;
+  const spp = await import(/* @vite-ignore */ `${location.origin}/spp/js/index.js`);
+  session = await PrivatePay.connect({
+    service: SERVICE,
+    member: MEMBER,
+    wallet: keypairWallet(Keypair.fromRawEd25519Seed(Buffer.from(saved.seed, "hex"))),
+    spp,
+    circuitsBaseUrl: `${location.origin}/spp/dist/circuits/`,
+    databaseKey: Buffer.from(saved.databaseKey, "hex"),
+    onStage,
+  });
+  return session;
+}
+
+function showError(error: unknown) {
+  const message = error instanceof PrivatePayError ? error.message : "Something went wrong. Try again.";
+  console.error(error);
+  app.insertAdjacentHTML("beforeend", `<p class="error" data-testid="error">${html(message)}</p>`);
+}
+
+function renderCreate() {
+  app.innerHTML = `
+    <h1>Get paid by businesses abroad</h1>
+    <p class="muted">Create your business account. Payments you receive stay private.</p>
+    <form id="create" class="card">
+      <label>Business name<input name="name" required maxlength="100" autocomplete="organization" data-testid="name"></label>
+      <label>Country<select name="country" data-testid="country">${COUNTRIES.map(([code, name]) => `<option value="${code}">${html(name)}</option>`).join("")}</select></label>
+      <button data-testid="create">Create account</button>
+    </form>`;
+  document.getElementById("create")!.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = new FormData(event.target as HTMLFormElement);
+    const random = (size: number) => Buffer.from(crypto.getRandomValues(new Uint8Array(size))).toString("hex");
+    save({ seed: random(32), databaseKey: random(32), name: String(form.get("name")).trim(), country: String(form.get("country")), ready: false, requests: [] });
+    void renderActivate();
+  });
+}
+
+async function renderActivate() {
+  const saved = load()!;
+  app.innerHTML = `<h1>${html(saved.name)}</h1><div class="card"><p class="stage" data-testid="stage">Preparing your account</p><p class="muted">This takes about a minute the first time.</p></div>`;
+  const stage = app.querySelector(".stage")!;
+  try {
+    const pay = await connect(saved, (text) => (stage.textContent = text));
+    await pay.activate();
+    save({ ...saved, ready: true });
+    await renderHome();
+  } catch (error) {
+    showError(error);
+    app.insertAdjacentHTML("beforeend", `<button id="retry">Try again</button>`);
+    document.getElementById("retry")!.addEventListener("click", () => void renderActivate());
+  }
+}
+
+async function renderHome() {
+  const saved = load()!;
+  app.innerHTML = `
+    <h1>${html(saved.name)}</h1>
+    <div class="card"><p class="muted">Balance</p><p class="balance" data-testid="balance">…</p><p class="muted small">Ready to receive</p></div>
+    <form id="request" class="card">
+      <h2>New payment request</h2>
+      <label>Amount (USDC)<input name="amount" required inputmode="decimal" pattern="[0-9]+([.][0-9]{1,7})?" data-testid="amount"></label>
+      <label>Reference<input name="reference" required maxlength="64" placeholder="Invoice number" data-testid="reference"></label>
+      <label>Valid for<select name="days" data-testid="days"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></label>
+      <button data-testid="send-request">Create link</button>
+    </form>
+    <div id="links"></div>`;
+  const pay = await connect(saved);
+  const links = document.getElementById("links")!;
+  const drawLinks = async () => {
+    const rows = await Promise.all(
+      load()!.requests.map(async (item) => {
+        const status = await fetch(new URL(`/v1/requests/${item.id}`, SERVICE)).then((r) => r.json()).then((r) => r.status as string, () => "unknown");
+        return `<li><div><strong>${html(item.amount)} USDC</strong> · ${html(item.reference)} <span class="tag">${html(status)}</span></div>
+          <div class="link"><input readonly value="${html(item.link)}" data-testid="link"><button type="button" data-copy="${html(item.link)}">Copy</button></div></li>`;
+      }),
+    );
+    links.innerHTML = rows.length ? `<div class="card"><h2>Requests</h2><ul>${rows.join("")}</ul></div>` : "";
+    links.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((button) =>
+      button.addEventListener("click", () => void navigator.clipboard.writeText(button.dataset.copy!).then(() => (button.textContent = "Copied"))),
+    );
+  };
+  void drawLinks();
+  pay.balance().then(
+    ({ usdc: value }) => (document.querySelector("[data-testid=balance]")!.textContent = `${usdc(value)} USDC`),
+    () => (document.querySelector("[data-testid=balance]")!.textContent = "—"),
+  );
+  document.getElementById("request")!.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.target as HTMLFormElement);
+    const button = (event.target as HTMLFormElement).querySelector("button")!;
+    button.disabled = true;
+    try {
+      const created = await pay.requests.create({
+        amount: String(form.get("amount")),
+        reference: String(form.get("reference")).trim(),
+        expiresIn: Number(form.get("days")) * 86_400,
+        payee: { name: saved.name, country: saved.country },
+      });
+      const now = load()!;
+      save({ ...now, requests: [{ id: created.id, link: created.link, amount: created.signed.request.amount.replace(/0+$/, "").replace(/\.$/, ""), reference: created.signed.request.reference }, ...now.requests] });
+      (event.target as HTMLFormElement).reset();
+      await drawLinks();
+    } catch (error) {
+      showError(error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+const saved = load();
+if (!saved) renderCreate();
+else if (!saved.ready) void renderActivate();
+else void renderHome();

@@ -457,6 +457,93 @@
           }
         }
       }
+    },
+    "/v1/deployment": {
+      "get": {
+        "summary": "The deployment (deployments.json) and circuit lock (circuits.json) the SDK opens the pool with",
+        "responses": {
+          "200": {
+            "description": "Deployment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "deployments",
+                    "circuits"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/faucet": {
+      "post": {
+        "summary": "Testnet only: a transaction from Blend's faucet with trustlines and 1,000 test USDC for the session's account, signed by the issuer. The account signs and sends it.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "envelope"
+                  ],
+                  "properties": {
+                    "envelope": {
+                      "type": "string",
+                      "description": "Base64 TransactionEnvelope"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/r/{id}": {
+      "get": {
+        "summary": "The request's neutral page (HTML): amount, payee, validity, state and a button for each member's app",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "text/html": {}
+            }
+          },
+          "404": {
+            "description": "No such request",
+            "content": {
+              "text/html": {}
+            }
+          }
+        }
+      }
     }
   },
   "components": {

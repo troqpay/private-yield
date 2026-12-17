@@ -7,6 +7,7 @@ import { proveSession } from "../../../packages/sdk/src/session.ts";
 import { accountRoutes } from "../src/accounts.ts";
 import { ownAccount, SESSION_SECONDS } from "../src/app.ts";
 import { migrate } from "../src/db.ts";
+import { publicRoutes } from "../src/public.ts";
 import { requestRoutes } from "../src/requests.ts";
 import { AUDIENCE, startService } from "./harness.ts";
 
@@ -83,7 +84,9 @@ describe("network service base", () => {
       throw new Error("not called");
     };
     const chain = { accountExists: unused, registeredKeysHash: unused, leafOf: () => "", admit: unused };
-    service = await startService({ routes: (parts) => [...accountRoutes(parts, chain), ...requestRoutes(parts, { current: unused })] });
+    service = await startService({
+      routes: (parts) => [...accountRoutes(parts, chain), ...requestRoutes(parts, { current: unused }), ...publicRoutes(parts, { apps: [], faucet: unused })],
+    });
     const { body: openapi } = await service.call("GET", "/v1/openapi.json");
     const documented = Object.entries(openapi.paths as Record<string, Record<string, { security?: unknown }>>)
       .flatMap(([path, methods]) => Object.entries(methods).map(([method, op]) => `${method.toUpperCase()} ${path} ${op.security ? "auth" : "open"}`))

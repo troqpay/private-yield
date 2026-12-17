@@ -9,7 +9,7 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 
-import { type MessageSigner, sha256, verifyMessage } from "../signing.ts";
+import { fromBase64Url, type MessageSigner, sha256, toBase64Url, verifyMessage } from "../signing.ts";
 import { canonicalize } from "./canonical.ts";
 
 export const PROFILE = "privatepay/1";
@@ -163,7 +163,7 @@ const isoSeconds = (when: Date) => when.toISOString().replace(/\.[0-9]{3}Z$/, "Z
 const randomNonce = () => {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
-  return Buffer.from(bytes).toString("base64url");
+  return toBase64Url(bytes);
 };
 
 export interface NewRequest {
@@ -231,13 +231,13 @@ export function verifyRequest(value: unknown, expected: Settlement, now = new Da
 }
 
 /** A signed request as one URL-safe string, for links. */
-export const encodeSignedRequest = (signed: SignedRequest) => Buffer.from(canonicalize(signed)).toString("base64url");
+export const encodeSignedRequest = (signed: SignedRequest) => toBase64Url(Buffer.from(canonicalize(signed)));
 
 /** The other way. The result still has to go through verifyRequest. */
 export function decodeSignedRequest(encoded: string): unknown {
   if (!/^[A-Za-z0-9_-]+$/.test(encoded) || encoded.length > 8192) return malformed("not an encoded request");
   try {
-    return JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+    return JSON.parse(fromBase64Url(encoded).toString("utf8"));
   } catch {
     return malformed("not an encoded request");
   }

@@ -18,13 +18,17 @@
       "vite/client",
       "node"
     ],
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@troqpay/privatepay": ["./packages/sdk/src/index.ts"]
+    }
   },
   "include": [
     "src",
     "packages",
     "server",
     "services",
+    "apps",
     "tests",
     "scripts/testnet",
     "vite.config.ts"

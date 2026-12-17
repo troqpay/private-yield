@@ -14,6 +14,7 @@ import { createApp } from "./app.ts";
 import { type AdminSigner, cliAdmin, keypairAdmin, stellarChain } from "./chain.ts";
 import { readDeployment } from "./config.ts";
 import { migrate, pgDb } from "./db.ts";
+import { type MemberApp, publicRoutes } from "./public.ts";
 import { requestRoutes } from "./requests.ts";
 
 const need = (name: string) => process.env[name] || (console.error(`[network] set ${name}`), process.exit(1));
@@ -33,6 +34,8 @@ const admin: AdminSigner = process.env.ASP_ADMIN_SECRET
         throw new Error("no allowlist admin configured");
       };
 const chain = stellarChain(deployment, admin);
+// Where a request's page sends the payer: MEMBER_APPS='[{"name":"TroqPay","url":"https://..."}]'.
+const apps = JSON.parse(process.env.MEMBER_APPS ?? "[]") as MemberApp[];
 const rpcServer = new rpc.Server(deployment.rpcUrl);
 const prices = { current: () => vaultPrice(rpcServer, deployment.networkPassphrase, deployment.settlement.asset) };
 
@@ -41,7 +44,7 @@ const app = createApp({
   deployment,
   audience: need("NETWORK_AUDIENCE"),
   peerHeader: process.env.PEER_HEADER,
-  routes: (parts) => [...accountRoutes(parts, chain), ...requestRoutes(parts, prices)],
+  routes: (parts) => [...accountRoutes(parts, chain), ...requestRoutes(parts, prices), ...publicRoutes(parts, { apps })],
 });
 const port = Number(process.env.PORT ?? 8090);
 createServer((request, response) => void app.handle(request, response)).listen(port, () => console.log(`[network] listening on ${port}`));

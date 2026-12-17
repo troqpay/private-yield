@@ -1,0 +1,18 @@
+:root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #15161a; background: #f3f4f6; }
+body { margin: 0; }
+main { max-width: 440px; margin: 0 auto; padding: 32px 18px 8px; }
+h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 17px; margin: 0 0 14px; }
+.card { background: #fff; border-radius: 16px; padding: 20px; margin: 16px 0; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+label { display: block; font-size: 14px; color: #555; margin-bottom: 14px; }
+input, select { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 12px; font-size: 16px; border: 1px solid #d6d8de; border-radius: 10px; background: #fff; }
+button { width: 100%; padding: 14px; font-size: 16px; font-weight: 600; color: #fff; background: #2d3a8c; border: 0; border-radius: 12px; cursor: pointer; }
+button:disabled { opacity: 0.6; }
+.muted { color: #6b6f7a; } .small { font-size: 13px; margin: 6px 0 0; }
+.balance { font-size: 34px; font-weight: 650; margin: 4px 0 0; }
+.stage { font-size: 20px; font-weight: 600; }
+.error { color: #a3261b; }
+ul { list-style: none; padding: 0; margin: 0; } li { padding: 12px 0; border-top: 1px solid #eee; } li:first-child { border-top: 0; }
+.link { display: flex; gap: 8px; margin-top: 8px; } .link input { margin: 0; font-size: 13px; } .link button { width: auto; padding: 0 14px; font-size: 14px; }
+.tag { font-size: 12px; background: #eef0f6; border-radius: 6px; padding: 2px 6px; color: #444; }
+footer { text-align: center; font-size: 12px; color: #8a8e98; padding: 24px; }

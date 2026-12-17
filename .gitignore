@@ -9,3 +9,4 @@ smoke-results/
 deployments/testnet/*/deploy-state.json
 # Your own deployment, from docs/reproduce.md.
 deployments/testnet/mine/
+apps/*/dist/

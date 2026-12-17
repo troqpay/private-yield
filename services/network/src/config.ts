@@ -7,6 +7,8 @@ import type { Settlement } from "../../../packages/sdk/src/requests/index.ts";
 export const ROOT = resolve(import.meta.dirname, "..", "..", "..");
 
 export interface Deployment {
+  /** The folder it was read from. */
+  dir: string;
   settlement: Settlement;
   rpcUrl: string;
   networkPassphrase: string;
@@ -21,6 +23,7 @@ export function readDeployment(dir = process.env.PP_DEPLOYMENT_DIR ? resolve(pro
   if (contracts.network !== "testnet") throw new Error("this service runs on testnet only");
   const pool = contracts.pools[0];
   return {
+    dir,
     settlement: {
       network: "stellar:testnet",
       currency: `${network.usdc.code}:${network.usdc.issuer}`,
