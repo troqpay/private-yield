@@ -21,6 +21,7 @@ import {
   selectiveMismatches,
   verifyNetworkReceipt,
 } from "../receipts/index.ts";
+import type { Statement } from "../revenue/index.ts";
 import { proveSession } from "../session.ts";
 import { relayedSigner, sppSigner, type Wallet } from "./wallet.ts";
 
@@ -271,6 +272,7 @@ export class PrivatePay {
       noteKey: keys.notePublicKey,
       encryptionKey: keys.encryptionPublicKey,
       membershipBlinding: await account.aspSecret(),
+      member: this.options.member,
     });
     now = await this.status();
     this.stage("Ready to receive");
@@ -303,6 +305,18 @@ export class PrivatePay {
       return { id, status: view.status, request: request as PaymentRequest };
     },
   };
+
+  /**
+   * The member's usage statement for a period: its confirmed payments, its
+   * part of their pool fees and its weight in the vault fee. The wallet must
+   * be the member's own account (members.json).
+   */
+  usage(period: { from?: Date; to?: Date } = {}): Promise<Statement> {
+    const query = new URLSearchParams();
+    if (period.from) query.set("from", period.from.toISOString());
+    if (period.to) query.set("to", period.to.toISOString());
+    return this.call<Statement>("GET", `/v1/members/${this.options.member}/usage${query.size ? `?${query}` : ""}`);
+  }
 
   readonly receipts = {
     /** The network's signed receipt of a paid request; only its payee and payer get it. */
@@ -410,10 +424,11 @@ export class PrivatePay {
     const opened = await this.requests.open(id);
     if (opened.status !== "open" && opened.status !== "paying") throw new PrivatePayError("NotPayable", `the request is ${opened.status}`);
     this.stage("Checking the request");
-    let { quote } = await this.call<{ quote: Quote }>("POST", `/v1/requests/${id}/quote`, {});
+    const asMember = { member: this.options.member };
+    let { quote } = await this.call<{ quote: Quote }>("POST", `/v1/requests/${id}/quote`, asMember);
     const topUp = await this.topUp(BigInt(quote.shares));
     // A fresh quote right before paying: it lasts two minutes.
-    if (topUp > 0n || Date.parse(quote.expiresAt) < Date.now() + 60_000) ({ quote } = await this.call<{ quote: Quote }>("POST", `/v1/requests/${id}/quote`, {}));
+    if (topUp > 0n || Date.parse(quote.expiresAt) < Date.now() + 60_000) ({ quote } = await this.call<{ quote: Quote }>("POST", `/v1/requests/${id}/quote`, asMember));
 
     this.stage("Paying");
     const { relayer } = await this.call<{ relayer: string }>("POST", "/v1/relay/lease", {});

@@ -82,6 +82,15 @@ describe("paying", () => {
     expect(body.reservedUntil).toBe(new Date(T0.getTime() + RESERVATION_SECONDS * 1000).toISOString());
   });
 
+  it("keeps the member whose app pays, and refuses an unknown member", async () => {
+    const { admit, publish } = await start();
+    const id = await publish();
+    const payer = await admit();
+    expect((await service.call("POST", `/v1/requests/${id}/quote`, { member: "nobody" }, payer.token)).body.error).toBe("UnknownMember");
+    expect((await service.call("POST", `/v1/requests/${id}/quote`, { member: "troqpay" }, payer.token)).status).toBe(200);
+    expect((await service.db.query<{ payer_member: string }>("SELECT payer_member FROM requests WHERE id = $1", [id]))[0].payer_member).toBe("troqpay");
+  });
+
   it("two payers at the same time: one reserves, the other waits", async () => {
     const { admit, publish } = await start();
     const id = await publish();

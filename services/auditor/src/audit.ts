@@ -3,6 +3,7 @@
 // the payee's, it carries at least the quoted shares, and it has not settled
 // another request. The transfer must also land before the quote ran out. Then
 // the request is paid, or open again.
+import { type Rules, rulesAt } from "../../../packages/sdk/src/revenue/index.ts";
 import type { Db } from "../../network/src/db.ts";
 import { markPaid, reopen } from "../../network/src/requests.ts";
 
@@ -24,16 +25,26 @@ export interface AuditedNote {
   commitment: string;
 }
 
-/** One private transact, decrypted with the view key. */
+/** One private transact, decrypted with the view key: the notes it made and the ones it spent. */
 export interface AuditedTransact {
   ledger: number;
   outputs: AuditedNote[];
+  inputs?: AuditedNote[];
 }
 
 export interface AuditSource {
   transaction(hash: string): Promise<Landed>;
   /** Every private transact of the pool so far, oldest first. */
   transacts(): Promise<AuditedTransact[]>;
+  /** When a ledger closed. */
+  closedAt(ledger: number): Promise<Date>;
+}
+
+/** What the auditor needs to meter a confirmed payment (SPEC 5.3). */
+export interface Metering {
+  rules: Rules[];
+  /** The pool's fee per transaction, in share units. */
+  poolFee: bigint;
 }
 
 export type Verdict =
@@ -48,16 +59,20 @@ export const viewKeyOrder = (noteKey: string) => `0x${Buffer.from(hex(noteKey), 
 interface Pending {
   id: string;
   payee: string;
+  member: string;
+  payer_member: string | null;
+  amount: string;
+  created_at: Date;
   payment_tx: string;
   reserved_until: Date;
   quote: { shares: string; expiresAt: string };
   note_key: string | null;
 }
 
-export async function auditPending(db: Db, source: AuditSource, options: { pool: string; now?: () => Date }): Promise<Verdict[]> {
+export async function auditPending(db: Db, source: AuditSource, options: { pool: string; now?: () => Date; metering?: Metering }): Promise<Verdict[]> {
   const now = options.now ?? (() => new Date());
   const pending = await db.query<Pending>(
-    `SELECT r.id, r.payee, r.payment_tx, r.reserved_until, r.quote, a.note_key
+    `SELECT r.id, r.payee, r.member, r.payer_member, r.amount, r.created_at, r.payment_tx, r.reserved_until, r.quote, a.note_key
      FROM requests r LEFT JOIN accounts a ON a.account = r.payee
      WHERE r.status = 'paying' AND r.payment_tx IS NOT NULL ORDER BY r.created_at`,
   );
@@ -73,6 +88,23 @@ export async function auditPending(db: Db, source: AuditSource, options: { pool:
       if (verdict.verdict === "paid") {
         await tx.query("INSERT INTO audits (request_id, transaction, verdict, commitment) VALUES ($1, $2, 'paid', $3)", [row.id, row.payment_tx, verdict.commitment]);
         await markPaid(tx, row.id, row.payment_tx);
+        // One usage event per confirmed payment, in the same transaction as the verdict.
+        if (options.metering)
+          await tx.query(
+            `INSERT INTO usage_events (request_id, transaction, payee_member, payer_member, amount, shares, pool_fee, rules, confirmed_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT DO NOTHING`,
+            [
+              row.id,
+              row.payment_tx,
+              row.member,
+              row.payer_member,
+              row.amount,
+              row.quote.shares,
+              options.metering.poolFee.toString(),
+              rulesAt(options.metering.rules, row.created_at).version,
+              now(),
+            ],
+          );
       } else {
         await tx.query("INSERT INTO audits (request_id, transaction, verdict, reason) VALUES ($1, $2, 'refused', $3)", [row.id, row.payment_tx, verdict.reason]);
         await reopen(tx, row.id, row.payment_tx);

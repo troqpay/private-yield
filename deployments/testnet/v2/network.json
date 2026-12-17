@@ -48,6 +48,14 @@
     "pp-test-b": {
       "address": "GDOXN2HUTRU25Y77UYJMJAA2Q7CSK3SWVM4KLFFFT36QKXVBGSLI3K3M",
       "role": "Receives in the short cycle and the tests"
+    },
+    "pp-member-troqpay": {
+      "address": "GC2QNIDIGTBZDAEHGTVXWWX7ZFUPVBABBSBCBI6M6BFA554SXTJLS6CF",
+      "role": "Member TroqPay: signs in for its usage statement and receives its part of the fees"
+    },
+    "pp-member-reference": {
+      "address": "GDG6EKWNI5X243LN52LXWEGAW4MV4272V7WHQLPIDLEXRDUT635QUK36",
+      "role": "Member reference-client: signs in for its usage statement and receives its part of the fees"
     }
   },
   "viewKey": {

@@ -2,6 +2,8 @@
 //
 //   node scripts/testnet/accounts.ts
 //   node scripts/testnet/accounts.ts --small   test USDC for one full cycle only
+//   node scripts/testnet/accounts.ts --only pp-member-troqpay,pp-member-reference
+//                                              touch only these; the rest stays as recorded
 //
 // The testnet exchange has little of Blend's USDC, so a second deployment in the
 // same days may not find the 1,150 that the first form buys; --small buys 350.
@@ -54,7 +56,10 @@ export const ACCOUNTS: Record<string, Plan> = {
   "pp-attest": { role: "Signs the network receipt", usdc: null },
   "pp-test-a": { role: "Pays in the short cycle and the tests", usdc: 300, from: "treasury" },
   "pp-test-b": { role: "Receives in the short cycle and the tests", usdc: 0 },
+  "pp-member-troqpay": { role: "Member TroqPay: signs in for its usage statement and receives its part of the fees", usdc: null },
+  "pp-member-reference": { role: "Member reference-client: signs in for its usage statement and receives its part of the fees", usdc: null },
 };
+const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1]?.split(",") : null;
 
 async function accountExists(address: string): Promise<boolean> {
   try {
@@ -146,10 +151,11 @@ function ensureViewKey(): { x: string; y: string } {
 }
 
 process.umask(0o077);
-const network = readJson<Record<string, unknown>>("network.json", {});
+const network = readJson<{ accounts?: Record<string, { address: string; role: string }> }>("network.json", {});
 const accounts: Record<string, { address: string; role: string }> = {};
 for (const [name, plan] of Object.entries(ACCOUNTS)) {
-  accounts[name] = { address: await ensureAccount(name, plan), role: plan.role };
+  const recorded = network.accounts?.[name];
+  accounts[name] = only && !only.includes(name) && recorded ? recorded : { address: await ensureAccount(name, plan), role: plan.role };
 }
 writeJson("network.json", { ...network, usdc: USDC, accounts, viewKey: ensureViewKey() });
 console.log("network.json: accounts and view key written");

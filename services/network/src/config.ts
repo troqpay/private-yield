@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import type { Settlement } from "../../../packages/sdk/src/requests/index.ts";
+import { checkMembers, type MembersFile } from "../../../packages/sdk/src/revenue/index.ts";
 
 export const ROOT = resolve(import.meta.dirname, "..", "..", "..");
 
@@ -14,6 +15,8 @@ export interface Deployment {
   networkPassphrase: string;
   /** deployments.json as the SPP SDK reads it. */
   contracts: Record<string, unknown> & { asp_membership: string; asp_non_membership: string; public_key_registry: string };
+  /** The network's members and the revenue split rules (members.json). */
+  members: MembersFile;
 }
 
 export function readDeployment(dir = process.env.PP_DEPLOYMENT_DIR ? resolve(process.env.PP_DEPLOYMENT_DIR) : join(ROOT, "deployments", "testnet", "v2")): Deployment {
@@ -33,5 +36,6 @@ export function readDeployment(dir = process.env.PP_DEPLOYMENT_DIR ? resolve(pro
     rpcUrl: contracts.rpcUrl,
     networkPassphrase: contracts.networkPassphrase,
     contracts,
+    members: checkMembers(read("members.json")),
   };
 }

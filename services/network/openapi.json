@@ -387,6 +387,22 @@
           "default": {
             "$ref": "#/components/responses/Error"
           }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "member": {
+                    "type": "string",
+                    "description": "The member whose app pays, for the revenue split; one of members.json"
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -497,6 +513,81 @@
           },
           "503": {
             "description": "NoReceiptKey: the network has no receipt key configured"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/members/{member}/usage": {
+      "get": {
+        "summary": "A member's usage statement: its confirmed payments, its part of their pool fees and its weight in the vault fee",
+        "description": "Only the member's own account (deployments/testnet/v2/members.json) can read it. The split follows the rules version each request kept; every weight is a test value.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "member",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Default: 30 days before to"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Default: now"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Statement"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NotTheMember"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -849,6 +940,10 @@
           "membershipBlinding": {
             "type": "string",
             "pattern": "^0x[0-9a-f]{64}$"
+          },
+          "member": {
+            "type": "string",
+            "description": "The member whose app opens the account, for the revenue split; one of members.json"
           }
         }
       },
@@ -1175,6 +1270,75 @@
           "signature": {
             "type": "string",
             "description": "Base64 Ed25519 signature of the SEP-53 digest of the signed text"
+          }
+        }
+      },
+      "Statement": {
+        "type": "object",
+        "required": [
+          "member",
+          "from",
+          "to",
+          "rules",
+          "payments",
+          "totals",
+          "vaultFee"
+        ],
+        "properties": {
+          "member": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Rules versions the payments kept"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "request, transaction, payeeMember, payerMember, amount, shares, poolFee, rules, confirmedAt, role (payer, payee or both) and memberPart, in share units"
+            }
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "payments": {
+                "type": "integer"
+              },
+              "poolFees": {
+                "type": "string"
+              },
+              "memberPart": {
+                "type": "string"
+              }
+            }
+          },
+          "vaultFee": {
+            "type": "object",
+            "properties": {
+              "memberShareSeconds": {
+                "type": "string"
+              },
+              "poolShareSeconds": {
+                "type": "string"
+              },
+              "memberWeight": {
+                "type": "integer"
+              },
+              "fractionBps": {
+                "type": "integer",
+                "description": "The member's part of the vault fee in the period, in basis points"
+              }
+            }
           }
         }
       }

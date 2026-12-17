@@ -59,8 +59,8 @@ export interface Route {
   path: string;
   /** Needs a session; the session's account is ctx.account. */
   auth: boolean;
-  /** JSON in `body`, or a page in `html`. */
-  handle: (ctx: Context) => Promise<{ status?: number; body?: unknown; html?: string }>;
+  /** JSON in `body`, a page in `html` or a table in `csv`. */
+  handle: (ctx: Context) => Promise<{ status?: number; body?: unknown; html?: string; csv?: string }>;
 }
 
 export function matcher(path: string): (pathname: string) => Record<string, string> | null {
@@ -82,6 +82,17 @@ export function sendHtml(response: ServerResponse, status: number, html: string)
     "Referrer-Policy": "no-referrer",
   });
   response.end(html);
+}
+
+export function sendCsv(response: ServerResponse, status: number, csv: string): void {
+  response.writeHead(status, {
+    "Content-Type": "text/csv; charset=utf-8",
+    "Content-Length": Buffer.byteLength(csv),
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Access-Control-Allow-Origin": "*",
+  });
+  response.end(csv);
 }
 
 export const escapeHtml = (text: string) =>

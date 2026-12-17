@@ -60,6 +60,15 @@ describe("activation", () => {
     expect(state.admitted).toHaveLength(1);
   });
 
+  it("keeps the member whose app opened the account, and refuses an unknown member", async () => {
+    const { company } = await start();
+    const first = company();
+    const { token } = await service.signIn(first.keypair);
+    expect((await service.call("POST", "/v1/accounts/activate", { account: first.account, ...first.keys, member: "nobody" }, token)).body.error).toBe("UnknownMember");
+    expect((await service.call("POST", "/v1/accounts/activate", { account: first.account, ...first.keys, member: "troqpay" }, token)).status).toBe(201);
+    expect((await service.db.query<{ member: string }>("SELECT member FROM accounts WHERE account = $1", [first.account]))[0].member).toBe("troqpay");
+  });
+
   it("two activations at once make one entry", async () => {
     const { state, company } = await start();
     state.delayMs = 200;

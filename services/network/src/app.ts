@@ -7,7 +7,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { checkSessionProof, SessionError } from "../../../packages/sdk/src/session.ts";
 import type { Deployment } from "./config.ts";
 import type { Db } from "./db.ts";
-import { type Context, HttpError, matcher, readJson, type Route, send, sendHtml } from "./http.ts";
+import { type Context, HttpError, matcher, readJson, type Route, send, sendCsv, sendHtml } from "./http.ts";
 import { Limiter } from "./limits.ts";
 
 export const SESSION_SECONDS = 60 * 60;
@@ -139,6 +139,7 @@ export function createApp(options: AppOptions) {
           JSON.stringify(result.body),
         ]);
       if (result.html !== undefined) sendHtml(response, status, result.html);
+      else if (result.csv !== undefined) sendCsv(response, status, result.csv);
       else send(response, status, result.body);
     } catch (error) {
       if (error instanceof HttpError) send(response, error.status, { error: error.code, message: error.message });

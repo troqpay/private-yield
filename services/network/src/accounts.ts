@@ -36,6 +36,9 @@ export function accountRoutes({ db, deployment, audience }: AppParts, chain: Cha
       const body = (await ctx.body()) as Record<string, unknown>;
       const account = ownAccount(ctx, body.account);
       const { noteKey, encryptionKey, membershipBlinding } = body;
+      // The member whose app opens the account, for the revenue split. Optional; an unknown one is refused.
+      const member = body.member === undefined ? null : body.member;
+      if (member !== null && !deployment.members.members.some((known) => known.id === member)) throw new HttpError(400, "UnknownMember", "member is not a member of this network");
       if (typeof noteKey !== "string" || !FIELD.test(noteKey)) throw new HttpError(400, "BadNoteKey", "noteKey is 0x and 64 hex digits");
       if (typeof encryptionKey !== "string" || !BYTES.test(encryptionKey)) throw new HttpError(400, "BadEncryptionKey", "encryptionKey is 0x and hex bytes");
       if (typeof membershipBlinding !== "string" || !FIELD.test(membershipBlinding))
@@ -53,11 +56,10 @@ export function accountRoutes({ db, deployment, audience }: AppParts, chain: Cha
       if (sent !== registered) throw new HttpError(403, "KeysNotRegistered", "these are not the keys this account registered");
 
       const leaf = chain.leafOf(noteKey, membershipBlinding);
-      const claimed = await db.query("INSERT INTO accounts (account, note_key, leaf, status) VALUES ($1, $2, $3, 'admitting') ON CONFLICT DO NOTHING RETURNING account", [
-        account,
-        noteKey,
-        leaf,
-      ]);
+      const claimed = await db.query(
+        "INSERT INTO accounts (account, note_key, leaf, status, member) VALUES ($1, $2, $3, 'admitting', $4) ON CONFLICT DO NOTHING RETURNING account",
+        [account, noteKey, leaf, member],
+      );
       if (claimed.length === 0) {
         const now = await read(account);
         if (now?.status === "admitted") return { body: answer(now) };

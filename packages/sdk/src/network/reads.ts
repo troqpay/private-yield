@@ -45,6 +45,11 @@ export async function vaultPrice(server: Simulator, networkPassphrase: string, v
   return { supply, funds: amounts[0], ledger };
 }
 
+/** What the pool charges on every transaction, in share units. */
+export async function poolFee(server: Simulator, networkPassphrase: string, pool: string): Promise<bigint> {
+  return BigInt((await simulate<bigint>(server, networkPassphrase, pool, "get_fee")).value);
+}
+
 /** A SEP-41 token balance, e.g. the vault shares an account holds outside the pool. */
 export async function tokenBalance(server: Simulator, networkPassphrase: string, token: string, account: string): Promise<bigint> {
   const { value } = await simulate<bigint>(server, networkPassphrase, token, "balance", new Address(account).toScVal());

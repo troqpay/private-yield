@@ -41,6 +41,13 @@ export function chainSource(deployment: Deployment, cli: CliOptions): AuditSourc
       };
     },
 
+    async closedAt(ledger) {
+      const { ledgers } = await server.getLedgers({ startLedger: ledger, pagination: { limit: 1 } });
+      const found = ledgers.find((item) => item.sequence === ledger);
+      if (!found) throw new Error(`ledger ${ledger} is not on the RPC`);
+      return new Date(Number(found.ledgerCloseTime) * 1000);
+    },
+
     transacts: () =>
       new Promise<AuditedTransact[]>((resolve, reject) => {
         const args = ["--deployment", deployment.dir, "--data-dir", cli.dataDir, ...(cli.circuitsDir ? ["--circuits-dir", cli.circuitsDir] : [])];
@@ -52,7 +59,8 @@ export function chainSource(deployment: Deployment, cli: CliOptions): AuditSourc
         child.on("close", (code) => {
           if (code !== 0) return reject(new Error(`spp gvk audit ended with ${code}`));
           try {
-            type Line = { ledger: number; outputs: { commitment: string; note: { note: { pk: string; amount: string } } | null }[] };
+            type Note = { note: { pk: string; amount: string }; commitment?: string } | null;
+            type Line = { ledger: number; outputs: { commitment: string; note: Note }[]; inputs?: { note: Note }[] };
             const transacts = out
               .split("\n")
               .filter((line) => line.startsWith("{"))
@@ -61,6 +69,9 @@ export function chainSource(deployment: Deployment, cli: CliOptions): AuditSourc
                 ledger: item.ledger,
                 // An output the key cannot open comes as null.
                 outputs: item.outputs.flatMap((output) => (output.note ? [{ pk: output.note.note.pk, amount: BigInt(output.note.note.amount), commitment: output.commitment }] : [])),
+                inputs: (item.inputs ?? []).flatMap((input) =>
+                  input.note ? [{ pk: input.note.note.pk, amount: BigInt(input.note.note.amount), commitment: input.note.commitment ?? "" }] : [],
+                ),
               }));
             resolve(transacts);
           } catch (error) {

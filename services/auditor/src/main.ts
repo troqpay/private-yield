@@ -5,10 +5,14 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
+import { rpc } from "@stellar/stellar-sdk";
+
+import { poolFee } from "../../../packages/sdk/src/network/reads.ts";
 
 import { readDeployment } from "../../network/src/config.ts";
 import { pgDb } from "../../network/src/db.ts";
 import { auditPending } from "./audit.ts";
+import { recordBalances } from "./balances.ts";
 import { chainSource } from "./source.ts";
 
 const need = (name: string) => process.env[name] || (console.error(`[auditor] set ${name}`), process.exit(1));
@@ -24,10 +28,20 @@ const source = chainSource(deployment, {
 });
 const every = Number(process.env.AUDIT_INTERVAL_SECONDS ?? 15) * 1000;
 const once = process.argv.includes("--once");
+// Metering: the pool's fee per transaction and the revenue rules of members.json.
+const metering = {
+  rules: deployment.members.rules,
+  poolFee: await poolFee(new rpc.Server(deployment.rpcUrl), deployment.networkPassphrase, deployment.settlement.pool),
+};
 
-for (;;) {
+for (let round = 0; ; round++) {
   try {
-    for (const verdict of await auditPending(db, source, { pool: deployment.settlement.pool })) {
+    // Member balances once a minute, from the same view-key reading.
+    if (round % Math.max(1, Math.round(60_000 / every)) === 0) {
+      const recorded = await recordBalances(db, source);
+      if (recorded) console.log(`[auditor] ${recorded} balance samples recorded`);
+    }
+    for (const verdict of await auditPending(db, source, { pool: deployment.settlement.pool, metering })) {
       const why = "reason" in verdict ? `: ${verdict.reason}` : "";
       console.log(`[auditor] ${verdict.id.slice(0, 12)} ${verdict.transaction.slice(0, 12)} ${verdict.verdict}${why}`);
     }

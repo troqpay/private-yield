@@ -40,6 +40,9 @@ function source(transactions: Record<string, { landed?: Partial<Landed>; outputs
         outputs: (transactions[hash].outputs ?? []).map((note) => ({ pk: viewKeyOrder(note.pk), amount: note.amount, commitment: hex(note.commitment) })),
       }));
     },
+    async closedAt(ledger) {
+      return new Date(T0.getTime() + (ledger - 100) * 5000);
+    },
   };
 }
 
@@ -101,7 +104,7 @@ describe("the auditor", () => {
     await start();
     await reported("r1", "t1");
     const network = source({ t1: { outputs: [{ pk: PAYEE_KEY, amount: 100n, commitment: 1 }] } });
-    const behind: AuditSource = { transaction: network.transaction, transacts: async () => [] };
+    const behind: AuditSource = { ...network, transacts: async () => [] };
     expect((await auditPending(service.db, behind, at(T0)))[0]).toMatchObject({ verdict: "waiting" });
     expect(await status("r1")).toBe("paying");
   });

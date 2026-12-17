@@ -131,6 +131,9 @@ export function requestRoutes({ db, deployment, now }: AppParts, prices: Prices)
     handle: async (ctx) => {
       const row = await find(ctx.params.id);
       if (row.payee === ctx.account) throw new HttpError(409, "OwnRequest", "a request cannot be paid by its payee");
+      // The member whose app pays, for the revenue split. Optional; an unknown one is refused.
+      const { member = null } = ((await ctx.body().catch(() => ({}))) ?? {}) as { member?: unknown };
+      if (member !== null && !deployment.members.members.some((known) => known.id === member)) throw new HttpError(400, "UnknownMember", "member is not a member of this network");
       if (!(await admitted(ctx.account))) throw new HttpError(409, "PayerNotAdmitted", "activate the account before paying");
       const status = statusOf(row, now());
       if (status !== "open" && !(status === "paying" && row.payer === ctx.account && !row.payment_tx)) throw refusal(row, ctx);
@@ -148,10 +151,10 @@ export function requestRoutes({ db, deployment, now }: AppParts, prices: Prices)
       };
       const reservedUntil = new Date(at.getTime() + RESERVATION_SECONDS * 1000);
       const reserved = await db.query(
-        `UPDATE requests SET status = 'paying', payer = $2, reserved_until = $3, quote = $4
+        `UPDATE requests SET status = 'paying', payer = $2, reserved_until = $3, quote = $4, payer_member = $6
          WHERE id = $1 AND expires_at > $5 AND payment_tx IS NULL
            AND (status = 'open' OR (status = 'paying' AND (payer = $2 OR reserved_until <= $5))) RETURNING id`,
-        [row.id, ctx.account, reservedUntil, JSON.stringify(offer), at],
+        [row.id, ctx.account, reservedUntil, JSON.stringify(offer), at, member],
       );
       if (!reserved.length) throw refusal(await find(row.id), ctx);
       return { body: { id: row.id, status: "paying", reservedUntil: reservedUntil.toISOString(), quote: offer } };
