@@ -1,0 +1,224 @@
+{
+  "readings": {
+    "network": "testnet",
+    "ledger": 6300768,
+    "readAt": "2026-12-17T17:11:35Z",
+    "vault": {
+      "address": "CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B",
+      "asset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+      "assetCode": "USDC",
+      "totalSupply": "1000000000",
+      "netFunds": "1000037645",
+      "idle": "0",
+      "invested": "1000037651",
+      "total": "1000037651",
+      "allocations": [
+        {
+          "strategy": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+          "amount": "1000037651",
+          "paused": false
+        }
+      ],
+      "reports": [
+        {
+          "gainsOrLosses": "30",
+          "lockedFee": "3311",
+          "prevBalance": "1000040962"
+        }
+      ],
+      "assetBalance": "0",
+      "lockedShares": "1000"
+    },
+    "strategy": {
+      "address": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+      "blendPool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+      "reserveId": 3,
+      "vaultBalance": "1000040962",
+      "vaultShares": "926332089",
+      "totalShares": "764585038441",
+      "totalBTokens": "764585038441",
+      "blendBTokens": "764585038441",
+      "blendBRate": "1079570678880"
+    },
+    "pool": {
+      "address": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+      "shareBalance": "0",
+      "notesTotal": "0",
+      "feesTotal": "0",
+      "nextIndex": "18",
+      "levels": 20
+    },
+    "allowlist": {
+      "address": "CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+      "nextIndex": "2",
+      "levels": 10
+    },
+    "wallets": {
+      "pp-admin": "999999000",
+      "pp-asp": "0",
+      "pp-fees": "0",
+      "pp-treasury": "0",
+      "pp-sponsor": "0",
+      "pp-relayer-1": "0",
+      "pp-relayer-2": "0",
+      "pp-relayer-3": "0",
+      "pp-attest": "0",
+      "pp-test-a": "0",
+      "pp-test-b": "0"
+    },
+    "lifetimes": [
+      {
+        "label": "pool",
+        "id": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+        "whose": "ours",
+        "instanceDays": 179.9,
+        "codeDays": 179.9
+      },
+      {
+        "label": "allowlist",
+        "id": "CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+        "whose": "ours",
+        "instanceDays": 179.9,
+        "codeDays": 179.9
+      },
+      {
+        "label": "blocklist",
+        "id": "CDRJJF3HI5QTMWBUANG47KH3EEHEUBAMXWXWX7WXLOJKFSJ2FJMQBQ7L",
+        "whose": "ours",
+        "instanceDays": 179.9,
+        "codeDays": 179.9
+      },
+      {
+        "label": "key registry",
+        "id": "CDHGWRAWOVUKMYOA3T6P4ZAHNWVIYD7F677Z4UXIHEVYHGTH7WHMDCVX",
+        "whose": "ours",
+        "instanceDays": 179.9,
+        "codeDays": 179.9
+      },
+      {
+        "label": "registry verifier",
+        "id": "CAQGU2D5JJWWWCVZALZ4OMQYLSALQOCXJRD5ER6HVY37AWBDTDDFX4KW",
+        "whose": "ours",
+        "instanceDays": 179.9,
+        "codeDays": 179.9
+      },
+      {
+        "label": "pool verifier AB_gvk_T",
+        "id": "CBEDR3CF5YBDCCPJM77JXFZW5GFXOSXXT4QKIPCTWB7SMLTNL2ZSGNRJ",
+        "whose": "ours",
+        "instanceDays": 179.9,
+        "codeDays": 179.9
+      },
+      {
+        "label": "vault",
+        "id": "CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B",
+        "whose": "ours",
+        "instanceDays": 179.9,
+        "codeDays": 179.9
+      },
+      {
+        "label": "Blend strategy",
+        "id": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+        "whose": "third party",
+        "instanceDays": 179.9,
+        "codeDays": 179.9
+      },
+      {
+        "label": "DeFindex factory",
+        "id": "CDSCWE4GLNBYYTES2OCYDFQA2LLY4RBIAX6ZI32VSUXD7GO6HRPO4A32",
+        "whose": "third party",
+        "instanceDays": 29.7,
+        "codeDays": 29.7
+      },
+      {
+        "label": "Blend pool",
+        "id": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "whose": "third party",
+        "instanceDays": 108.7,
+        "codeDays": 172.2
+      },
+      {
+        "label": "USDC",
+        "id": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+        "whose": "third party",
+        "instanceDays": 108.7,
+        "codeDays": null
+      }
+    ],
+    "entries": [
+      {
+        "label": "pool tree (State)",
+        "contract": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+        "days": 179.9
+      },
+      {
+        "label": "pool admin",
+        "contract": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+        "days": 179.9
+      },
+      {
+        "label": "allowlist tree (State)",
+        "contract": "CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+        "days": 179.9
+      },
+      {
+        "label": "allowlist next index",
+        "contract": "CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+        "days": 179.9
+      },
+      {
+        "label": "vault position in the strategy (VaultPos)",
+        "contract": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+        "days": 119.9
+      },
+      {
+        "label": "key registration of pp-test-a",
+        "contract": "CDHGWRAWOVUKMYOA3T6P4ZAHNWVIYD7F677Z4UXIHEVYHGTH7WHMDCVX",
+        "days": 7.9
+      },
+      {
+        "label": "key registration of pp-test-b",
+        "contract": "CDHGWRAWOVUKMYOA3T6P4ZAHNWVIYD7F677Z4UXIHEVYHGTH7WHMDCVX",
+        "days": 7.9
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "INV-1",
+      "ok": true,
+      "detail": "the pool holds 0 shares: 0 in notes and 0 in fees"
+    },
+    {
+      "id": "INV-2",
+      "ok": true,
+      "detail": "100 shares issued = 99.9999 in known wallets + 0 in the pool + 0.0001 locked"
+    },
+    {
+      "id": "INV-3",
+      "ok": true,
+      "detail": "the vault manages 100.0037651 USDC: 0 idle + 100.0037651 invested; the strategy holds 100.0040962 USDC for it, of which 0.0003311 is the fee already separated"
+    },
+    {
+      "id": "INV-4",
+      "ok": true,
+      "detail": "the vault has 0.1211% of the strategy: 92.6332089 of its 76458.5038441 bTokens in Blend, worth 100.0040962 USDC"
+    },
+    {
+      "id": "INV-5",
+      "ok": true,
+      "detail": "the notes are worth 0 USDC of the vault's 100.0037645 USDC"
+    },
+    {
+      "id": "INV-6",
+      "ok": true,
+      "detail": "a share redeemed for 1.0000122 at ledger 6299899 and for 1.0000376 now"
+    }
+  ],
+  "warnings": [
+    "DeFindex factory (third party) expires in 29.7 days",
+    "key registration of pp-test-a expires in 7.9 days",
+    "key registration of pp-test-b expires in 7.9 days"
+  ],
+  "ok": true
+}

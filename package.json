@@ -17,6 +17,7 @@
     "smoke": "node scripts/smoke.mjs",
     "smoke:transactional": "node scripts/smoke.mjs --transact --ephemeral",
     "reconcile": "node scripts/testnet/reconcile.ts",
+    "replay": "node scripts/testnet/replay.ts",
     "start": "npm run build && node server/demo/main.ts"
   },
   "dependencies": {

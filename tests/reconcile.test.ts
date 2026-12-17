@@ -48,7 +48,9 @@ describe("reconciliation", () => {
       netFunds,
     });
     expect(failed(readings, before(readings.vault.netFunds))).toEqual([]);
-    expect(failed(readings, before(readings.vault.netFunds + 2n))).toEqual([]);
+    // Right after a move of USDC, the strategy's rounding of 8 units and 2 from the reads.
+    expect(failed(readings, before(readings.vault.netFunds + 10n))).toEqual([]);
+    expect(failed(readings, before(readings.vault.netFunds + 11n))).toEqual(["INV-6"]);
     expect(failed(readings, before(readings.vault.netFunds + 1_000n))).toEqual(["INV-6"]);
     readings.vault.reports[0].gainsOrLosses = -1_000n;
     expect(failed(readings, before(readings.vault.netFunds + 1_000n))).toEqual([]);

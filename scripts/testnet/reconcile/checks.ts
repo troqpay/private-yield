@@ -2,6 +2,8 @@
 // network. Pure: no network and no files, so a recorded reading checks the same
 // way it did when it was taken, and an edited one fails.
 
+import { strategyRounding } from "../../../packages/sdk/src/accounting/index.ts";
+
 export const DECIMALS = 7;
 /** Units the vault locks for good at its first deposit. */
 export const LOCKED_SHARES = 1_000n;
@@ -197,13 +199,27 @@ function inv5({ vault, pool }: Readings): Check {
   );
 }
 
-/** INV-6: the share price, net of fees, does not fall without a loss the vault recorded. */
-function inv6({ vault, ledger }: Readings, previous?: Previous): Check {
+/**
+ * INV-6: the share price, net of fees, does not fall without a loss the vault
+ * recorded. A move of USDC between the vault and the strategy may cost its
+ * holders the strategy's rounding, 8 units on 17 December 2026, so a reading
+ * right after one is allowed that much.
+ */
+function inv6({ vault, strategy, ledger }: Readings, previous?: Previous): Check {
   if (!previous || previous.vault !== vault.address || previous.ledger >= ledger || previous.totalSupply <= 0n)
     return { id: "INV-6", ok: true, detail: "first reading of this vault: nothing to compare yet" };
-  // previous.netFunds / previous.totalSupply ≤ vault.netFunds / vault.totalSupply, less rounding.
-  const before = (previous.netFunds - ROUNDING) * vault.totalSupply;
-  const now = vault.netFunds * previous.totalSupply;
+  const rounding =
+    ROUNDING +
+    strategyRounding({
+      totalShares: strategy.totalShares,
+      totalBTokens: strategy.totalBTokens,
+      bRate: strategy.blendBRate,
+      blendBTokens: strategy.blendBTokens,
+      shares: {},
+    });
+  // previous.netFunds / previous.totalSupply ≤ (vault.netFunds + rounding) / vault.totalSupply.
+  const before = previous.netFunds * vault.totalSupply;
+  const now = (vault.netFunds + rounding) * previous.totalSupply;
   const price = (funds: bigint, supply: bigint) => units((funds * 10n ** BigInt(DECIMALS)) / supply);
   const detail = `a share redeemed for ${price(previous.netFunds, previous.totalSupply)} at ledger ${previous.ledger} and for ${price(vault.netFunds, vault.totalSupply)} now`;
   if (now >= before) return { id: "INV-6", ok: true, detail };
