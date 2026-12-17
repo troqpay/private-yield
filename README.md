@@ -100,9 +100,18 @@ the view key, a withdrawal and a redemption. The private payment is
 Read-only checks that need no keys:
 
 ```bash
+npm run reconcile                                      # invariants INV-1 to INV-6, written to evidence/
 node scripts/testnet/extend.ts --check --min-days 30   # every contract stays alive
 node scripts/testnet/balances.ts                       # test accounts, vault and pool
 ```
+
+The reconciliation reads the vault, its Blend strategy, the pool and the known
+wallets at one ledger and checks that the pool's shares are its notes plus its
+fees, that every share is accounted for, that the vault's funds match the
+strategy's position in Blend, and that the share price does not fall without a
+recorded loss. The [first one](evidence/reconciliation-6299899.md) passed on 17
+December 2026; `npm run reconcile -- --from <file>` checks a recorded reading
+again and fails if it was edited.
 
 The scripts that create the deployment (`accounts.ts`, `vault.ts` and `spp.ts`)
 sign with local Stellar CLI identities, whose keys never enter this repository.
@@ -160,6 +169,7 @@ events and ledger-entry reads. It does not depend on Horizon.
 | `scripts/` | Deployment, fee measurement and browser smoke tests |
 | `scripts/testnet/` | Create, extend and read the v2 deployment; browser check with the SPP SDK |
 | `deployments/testnet/v2/` | The v2 deployment: contracts, roles, build hashes, circuit lock and transactions |
+| `evidence/` | Reconciliations of the v2 deployment, as JSON with a Markdown summary |
 | `tests/` | Unit and service tests for the public core |
 | `docs/` | Architecture, privacy model, evidence and roadmap |
 

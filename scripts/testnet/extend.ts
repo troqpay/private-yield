@@ -11,7 +11,7 @@
 // State, Admin and NextIndex entries, and its code. Also the vault and the Blend
 // strategy behind it, which nobody else is bound to keep alive. Anyone may pay
 // for an extension; pp-admin does.
-import { Address, xdr } from "@stellar/stellar-sdk";
+import { xdr } from "@stellar/stellar-sdk";
 import {
   codeLiveUntil,
   daysLeft,
@@ -19,9 +19,9 @@ import {
   instance,
   MAX_EXTENSION_LEDGERS,
   NETWORK,
+  persistentEntries,
   readJson,
   recordTransactions,
-  server,
   stellar,
 } from "./lib.ts";
 
@@ -59,20 +59,11 @@ const checkOnly = process.argv.includes("--check");
 
 /** The keys this contract has, with their expiry. The CLI fails on a key the contract does not have. */
 async function presentKeys(id: string): Promise<{ key: string; liveUntil: number | null }[]> {
-  const ledgerKey = (key: string) =>
-    xdr.LedgerKey.contractData(
-      new xdr.LedgerKeyContractData({
-        contract: Address.fromString(id).toScAddress(),
-        key: xdr.ScVal.fromXDR(key, "base64"),
-        durability: xdr.ContractDataDurability.persistent(),
-      }),
-    );
   const keys = Object.values(KEYS);
-  const { entries } = await server.getLedgerEntries(...keys.map(ledgerKey));
-  const found = new Map(entries.map((entry) => [entry.key.toXDR("base64"), entry.liveUntilLedgerSeq ?? null]));
-  return keys.flatMap((key) => {
-    const liveUntil = found.get(ledgerKey(key).toXDR("base64"));
-    return liveUntil === undefined ? [] : [{ key, liveUntil }];
+  const { entries } = await persistentEntries(keys.map((key) => ({ contractId: id, key: xdr.ScVal.fromXDR(key, "base64") })));
+  return keys.flatMap((key, index) => {
+    const entry = entries[index];
+    return entry ? [{ key, liveUntil: entry.liveUntilLedger }] : [];
   });
 }
 const common = ["--ledgers-to-extend", String(MAX_EXTENSION_LEDGERS), "--source-account", "pp-admin", "--network", NETWORK];

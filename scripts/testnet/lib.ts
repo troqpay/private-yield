@@ -98,8 +98,12 @@ export function recordTransactions(step: string, hashes: string[]): void {
 export const i128 = (value: bigint | number | string) => nativeToScVal(BigInt(value), { type: "i128" });
 export const address = (value: string) => Address.fromString(value).toScVal();
 
-/** Simulates a contract call from a throwaway source. Returns the decoded value or throws. */
-export async function simulate<T = unknown>(contractId: string, fn: string, args: xdr.ScVal[] = []): Promise<T> {
+/** Simulates a contract call from a throwaway source. Returns the decoded value and the ledger it was read at. */
+export async function simulateAt<T = unknown>(
+  contractId: string,
+  fn: string,
+  args: xdr.ScVal[] = [],
+): Promise<{ value: T; ledger: number }> {
   const transaction = new TransactionBuilder(new Account(Keypair.random().publicKey(), "0"), {
     fee: "100",
     networkPassphrase: PASSPHRASE,
@@ -110,7 +114,49 @@ export async function simulate<T = unknown>(contractId: string, fn: string, args
   const result = await server.simulateTransaction(transaction);
   if (rpc.Api.isSimulationError(result)) throw new Error(`${fn}: ${result.error.split("\n")[0]}`);
   if (!result.result) throw new Error(`${fn}: no return value`);
-  return scValToNative(result.result.retval) as T;
+  return { value: scValToNative(result.result.retval) as T, ledger: result.latestLedger };
+}
+
+/** Simulates a contract call from a throwaway source. Returns the decoded value or throws. */
+export async function simulate<T = unknown>(contractId: string, fn: string, args: xdr.ScVal[] = []): Promise<T> {
+  return (await simulateAt<T>(contractId, fn, args)).value;
+}
+
+/** A contract storage key such as `VaultPos(address)`: the variant's symbol, then its fields. */
+export const storageKey = (variant: string, ...fields: xdr.ScVal[]) =>
+  xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(variant), ...fields]);
+
+export interface StoredEntry {
+  value: unknown;
+  liveUntilLedger: number | null;
+}
+
+/**
+ * Reads persistent contract entries in one request, so they all come from the
+ * same ledger. An entry the contract does not have comes back as null.
+ */
+export async function persistentEntries(
+  requests: { contractId: string; key: xdr.ScVal }[],
+): Promise<{ entries: (StoredEntry | null)[]; ledger: number }> {
+  const ledgerKeys = requests.map(({ contractId, key }) =>
+    xdr.LedgerKey.contractData(
+      new xdr.LedgerKeyContractData({
+        contract: Address.fromString(contractId).toScAddress(),
+        key,
+        durability: xdr.ContractDataDurability.persistent(),
+      }),
+    ),
+  );
+  const response = await server.getLedgerEntries(...ledgerKeys);
+  const found = new Map(response.entries.map((entry) => [entry.key.toXDR("base64"), entry]));
+  return {
+    ledger: response.latestLedger,
+    entries: ledgerKeys.map((ledgerKey) => {
+      const entry = found.get(ledgerKey.toXDR("base64"));
+      if (!entry) return null;
+      return { value: scValToNative(entry.val.contractData().val()), liveUntilLedger: entry.liveUntilLedgerSeq ?? null };
+    }),
+  };
 }
 
 export interface InstanceInfo {
