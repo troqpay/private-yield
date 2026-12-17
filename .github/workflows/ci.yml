@@ -8,7 +8,44 @@ permissions:
   contents: read
 
 jobs:
+  # Offline: what the repository says, with no network and no key.
   evaluator-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the secret scan reads every commit
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18.0
+          cache: npm
+
+      - run: npm ci
+
+      # Unit tests, the accounting model's property tests, the deployment schema,
+      # the recorded runs and refusals against the model, types and the build.
+      - run: npm run check
+
+      - name: Replay the recorded full cycles on the accounting model
+        run: npm run replay
+
+      - name: Scan the working tree and every commit for secrets
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" dir . --redact --no-banner
+          "$RUNNER_TEMP/gitleaks" git . --redact --no-banner
+
+  # Live: the v2 contracts on Stellar Testnet, read through public RPC. No key.
+  testnet:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -21,10 +58,29 @@ jobs:
           cache: npm
 
       - run: npm ci
-      - run: npm run check
 
-      # The October smoke test read the event's pools through public RPC, which
-      # keeps 7 days of events, so it no longer passes. This reads the v2
-      # deployment's contracts instead and fails a month before any of them expires.
-      - name: Check that the v2 testnet contracts stay alive
-        run: node scripts/testnet/extend.ts --check --min-days 30
+      # Public RPC sometimes times out. A real failure fails every attempt.
+      - name: Read the deployment
+        run: |
+          again() { for attempt in 1 2 3; do "$@" && return 0; echo "attempt $attempt failed"; sleep 30; done; return 1; }
+          # Fails a month before any of our contracts expires.
+          again node scripts/testnet/extend.ts --check --min-days 30
+          # The invariants INV-1 to INV-6 on the live contracts.
+          again npm run reconcile
+          # What the contracts must refuse, simulated.
+          again npm run failures
+
+      # Only this run's reading: the committed ones are in the repository.
+      - name: Keep the reading
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/reading"
+          git ls-files --others --exclude-standard evidence | xargs -r cp -t "$RUNNER_TEMP/reading"
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reconciliation
+          path: ${{ runner.temp }}/reading
+          if-no-files-found: ignore
+          retention-days: 30

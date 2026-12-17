@@ -4,7 +4,9 @@
 
 > **December 2026.** This repository continues as the PrivatePay Network, a
 > Stellar Community Fund Instaward sprint on Stellar Testnet. The new testnet
-> deployment is in [Testnet deployment v2](#testnet-deployment-v2). The rest of
+> deployment is in [Testnet deployment v2](#testnet-deployment-v2), summed up in
+> [the v2 foundation](docs/foundation.md), and [Deploy it yourself](docs/reproduce.md)
+> builds a copy from scratch. The rest of
 > this page describes the HackMeridian 2026 submission, kept as judged at the
 > tag [`hackmeridian-2026`](https://github.com/troqpay/private-yield/tree/hackmeridian-2026).
 > The hosted demo from the event has ended.
@@ -136,8 +138,16 @@ While the strategy or the pool's deposits are paused, people can still take
 their money out.
 
 The scripts that create the deployment (`accounts.ts`, `vault.ts` and `spp.ts`),
-run the cycle (`full-run.ts`) and record the refusals (`failures.ts --record`)
-sign with local Stellar CLI identities, whose keys never enter this repository.
+admit the test companies (`members.ts`), run the cycle (`full-run.ts`) and
+record the refusals (`failures.ts --record`) sign with local Stellar CLI
+identities, whose keys never enter this repository.
+[Deploy it yourself](docs/reproduce.md) runs them in order on new accounts.
+
+CI runs on every push: the offline checks above, the replay, a schema check of
+[the configuration](packages/sdk/schemas/deployment.schema.json) and a secret
+scan of every commit, then the reconciliation, the refusals and the expiry
+check on the live contracts. [The v2 foundation](docs/foundation.md) maps each
+part of the deployment to the test and the record that show it.
 
 ## Product flow
 
@@ -195,7 +205,7 @@ events and ledger-entry reads. It does not depend on Horizon.
 | `deployments/testnet/v2/` | The v2 deployment: contracts, roles, build hashes, circuit lock and transactions |
 | `evidence/` | Reconciliations, recorded cycles and refused transactions of the v2 deployment, as JSON with a Markdown summary |
 | `tests/` | Unit and service tests for the public core |
-| `docs/` | Architecture, privacy model, evidence and roadmap |
+| `docs/` | The v2 foundation and how to deploy it yourself; architecture, privacy model, evidence and roadmap |
 
 ## Testnet evidence
 

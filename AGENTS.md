@@ -23,12 +23,12 @@ Rules for any coding agent working in this repository.
 | `src/` | Pages and smoke-test hooks |
 | `src/config/` | Testnet manifests and the circuit lock |
 | `scripts/` | Deploy scripts and `smoke.mjs` |
-| `packages/sdk/` | The network's SDK. Today: the accounting model (pure functions, no network) and its tests |
+| `packages/sdk/` | The network's SDK. Today: the accounting model (pure functions, no network), its tests and the deployment schema |
 | `scripts/testnet/` | Create, extend and read the v2 testnet deployment; run, record and replay the full cycle; record what must be refused |
 | `evidence/` | Recorded readings and runs. Written by the scripts, never by hand |
-| `deployments/testnet/v2/` | Versioned configuration of the v2 deployment; public IDs and hashes only |
+| `deployments/testnet/v2/` | Versioned configuration of the v2 deployment; public IDs and hashes only. `tests/deployment.test.ts` checks it against `packages/sdk/schemas/` |
 | `tests/` | Unit tests |
-| `docs/` | Architecture, privacy model, Private Yield, evidence, roadmap |
+| `docs/` | The v2 foundation, how to deploy it yourself (`reproduce.md`), architecture, privacy model, Private Yield, evidence, roadmap |
 
 ## Before every commit
 
