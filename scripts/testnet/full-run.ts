@@ -12,20 +12,18 @@
 // evidence/full-run-<ledger>.json after every step, then replayed on the
 // accounting model (full-run/replay.ts). Signing stays in the Stellar and SPP
 // CLIs: no key enters this script, its output or the evidence.
-import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { xdr } from "@stellar/stellar-sdk";
 import type { Op } from "../../packages/sdk/src/accounting/index.ts";
 import { fromJson, toJson } from "./json.ts";
-import { address, CONFIG_DIR, fail, i128, INCLUSION_FEE, NETWORK, ROOT, simulateAt, SPP_HOME, stellar } from "./lib.ts";
+import { address, fail, i128, NETWORK, ROOT, simulateAt } from "./lib.ts";
 import { recordTransaction } from "./full-run/record.ts";
 import { replay, type Run, summary } from "./full-run/replay.ts";
 import { units } from "./reconcile/checks.ts";
+import { invoke, notesOf, transact } from "./sign.ts";
 import { network, poolId, readSnapshot, strategyId, vaultId, type Snapshot } from "./reconcile/read.ts";
 
-const WALLETS_DIR = process.env.PP_WALLETS_DIR ?? join(homedir(), ".local", "share", "privatepay", "wallets");
 const UNIT = 10_000_000n;
 const POOL_FEE = 100_000n;
 const A = "pp-test-a";
@@ -34,38 +32,6 @@ const YIELD_MINUTES = 10;
 
 const accountOf = (name: string) => network.accounts[name].address;
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-
-/** Calls the vault or the pool as `signer` and returns the hash of the transaction. */
-function invoke(contract: string, signer: string, fn: string, ...args: string[]): string {
-  const { hashes } = stellar(["contract", "invoke", "--id", contract, "--source-account", signer, "--network", NETWORK, "--", fn, ...args]);
-  if (hashes.length !== 1) fail(`${fn}: expected one transaction, got ${hashes.length}`);
-  return hashes[0];
-}
-
-/** Runs the SPP CLI on one wallet and returns its JSON. */
-function spp<T>(account: string, ...args: string[]): T {
-  const result = spawnSync(
-    "spp",
-    ["--deployment", CONFIG_DIR, "--circuits-dir", join(SPP_HOME, "circuits"), "--data-dir", join(WALLETS_DIR, account.replace("pp-test-", "")),
-      ...args, "--account", account, "--json"],
-    { encoding: "utf8", env: { ...process.env, NO_COLOR: "1", STELLAR_INCLUSION_FEE: INCLUSION_FEE }, maxBuffer: 1 << 26 },
-  );
-  if (result.status !== 0) fail(`spp ${args[0]}: ${result.stderr.trim().split("\n").at(-1)}`);
-  return JSON.parse(result.stdout) as T;
-}
-
-/** A private transaction. Anything that would take more than one transaction stops the run. */
-function transact(account: string, ...args: string[]): string {
-  const rows = spp<{ txHash?: string }[]>(account, ...args);
-  if (rows.length !== 1 || !rows[0].txHash) fail(`spp ${args[0]}: expected one transaction, got ${JSON.stringify(rows)}`);
-  return rows[0].txHash;
-}
-
-const notesOf = (account: string) =>
-  spp<{ notes: { amount_base_units: string }[] }>(account, "notes", poolId, "--unspent").notes.reduce(
-    (total, note) => total + BigInt(note.amount_base_units),
-    0n,
-  );
 
 interface Planned {
   title: string;

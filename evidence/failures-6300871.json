@@ -1,0 +1,1135 @@
+{
+  "network": "testnet",
+  "groups": [
+    {
+      "title": "With everything open",
+      "notes": {
+        "pp-test-a": "0"
+      },
+      "setup": [],
+      "before": {
+        "network": "testnet",
+        "ledger": 6300871,
+        "readAt": "2026-12-17T17:20:10Z",
+        "vault": {
+          "address": "CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B",
+          "asset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+          "assetCode": "USDC",
+          "totalSupply": "1000000000",
+          "netFunds": "1000040080",
+          "idle": "0",
+          "invested": "1000040694",
+          "total": "1000040694",
+          "allocations": [
+            {
+              "strategy": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+              "amount": "1000040694",
+              "paused": false
+            }
+          ],
+          "reports": [
+            {
+              "gainsOrLosses": "3073",
+              "lockedFee": "3311",
+              "prevBalance": "1000044005"
+            }
+          ],
+          "assetBalance": "0",
+          "lockedShares": "1000"
+        },
+        "strategy": {
+          "address": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+          "blendPool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+          "reserveId": 3,
+          "vaultBalance": "1000044005",
+          "vaultShares": "926332089",
+          "totalShares": "764585038441",
+          "totalBTokens": "764585038441",
+          "blendBTokens": "764585038441",
+          "blendBRate": "1079573963859"
+        },
+        "pool": {
+          "address": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+          "shareBalance": "0",
+          "notesTotal": "0",
+          "feesTotal": "0",
+          "nextIndex": "18",
+          "levels": 20
+        },
+        "allowlist": {
+          "address": "CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+          "nextIndex": "2",
+          "levels": 10
+        },
+        "wallets": {
+          "pp-admin": "999999000",
+          "pp-asp": "0",
+          "pp-fees": "0",
+          "pp-treasury": "0",
+          "pp-sponsor": "0",
+          "pp-relayer-1": "0",
+          "pp-relayer-2": "0",
+          "pp-relayer-3": "0",
+          "pp-attest": "0",
+          "pp-test-a": "0",
+          "pp-test-b": "0"
+        },
+        "usdc": {
+          "pp-admin": "500000000",
+          "pp-fees": "900033",
+          "pp-treasury": "7000000000",
+          "pp-test-a": "2629530075",
+          "pp-test-b": "369610406"
+        },
+        "booked": {
+          "gainsOrLosses": "0",
+          "lockedFee": "3311",
+          "prevBalance": "1000040932"
+        },
+        "protocolFeeReceiverCanHold": false,
+        "depositsPaused": false
+      },
+      "cases": [
+        {
+          "title": "Deposit nothing into the vault",
+          "how": "simulated",
+          "expected": {
+            "by": "vault",
+            "code": "InsufficientAmount"
+          },
+          "got": {
+            "by": "vault",
+            "error": 117
+          },
+          "op": {
+            "kind": "deposit",
+            "from": "pp-test-a",
+            "amount": "0",
+            "invest": false
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Deposit a negative amount",
+          "how": "simulated",
+          "expected": {
+            "by": "vault",
+            "code": "AmountNotAllowed"
+          },
+          "got": {
+            "by": "vault",
+            "error": 110
+          },
+          "op": {
+            "kind": "deposit",
+            "from": "pp-test-a",
+            "amount": "-1",
+            "invest": false
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Deposit so little that it is worth no share",
+          "how": "simulated",
+          "expected": {
+            "by": "vault",
+            "code": "InsufficientAmount"
+          },
+          "got": {
+            "by": "vault",
+            "error": 117
+          },
+          "op": {
+            "kind": "deposit",
+            "from": "pp-test-a",
+            "amount": "1",
+            "invest": false
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Deposit more USDC than the wallet holds",
+          "how": "simulated",
+          "expected": {
+            "by": "token",
+            "code": "BalanceError"
+          },
+          "got": {
+            "by": "token",
+            "error": 10
+          },
+          "op": {
+            "kind": "deposit",
+            "from": "pp-test-a",
+            "amount": "2629530076",
+            "invest": false
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Invest the vault's funds without being its manager",
+          "how": "simulated",
+          "expected": {
+            "by": "vault",
+            "code": "Unauthorized"
+          },
+          "got": {
+            "by": "vault",
+            "error": 130
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Redeem nothing",
+          "how": "simulated",
+          "expected": {
+            "by": "vault",
+            "code": "AmountNotAllowed"
+          },
+          "got": {
+            "by": "vault",
+            "error": 110
+          },
+          "op": {
+            "kind": "redeem",
+            "from": "pp-admin",
+            "shares": "0"
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Redeem one unit more than the wallet holds",
+          "how": "simulated",
+          "expected": {
+            "by": "vault",
+            "code": "InsufficientBalance"
+          },
+          "got": {
+            "by": "vault",
+            "error": 111
+          },
+          "op": {
+            "kind": "redeem",
+            "from": "pp-admin",
+            "shares": "999999001"
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Redeem more shares than exist",
+          "how": "simulated",
+          "expected": {
+            "by": "vault",
+            "code": "AmountOverTotalSupply"
+          },
+          "got": {
+            "by": "vault",
+            "error": 124
+          },
+          "op": {
+            "kind": "redeem",
+            "from": "pp-admin",
+            "shares": "1000000001"
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Redeem a share for no less than 2 USDC, when it is worth about 1",
+          "how": "simulated",
+          "expected": {
+            "by": "vault",
+            "code": "InsufficientOutputAmount"
+          },
+          "got": {
+            "by": "vault",
+            "error": 160
+          },
+          "op": {
+            "kind": "redeem",
+            "from": "pp-admin",
+            "shares": "10000000",
+            "minOut": "20000000"
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Pay out the vault's fee, which DeFindex's account cannot receive on testnet",
+          "how": "simulated",
+          "expected": {
+            "by": "token",
+            "code": "TrustlineMissing"
+          },
+          "got": {
+            "by": "token",
+            "error": 13
+          },
+          "op": {
+            "kind": "distributeFees"
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Put more into the pool than one deposit may carry (10,000 shares)",
+          "how": "simulated",
+          "expected": {
+            "by": "pool",
+            "code": "WrongExtAmount"
+          },
+          "got": {
+            "by": "pool",
+            "error": 6
+          },
+          "op": {
+            "kind": "poolDeposit",
+            "owner": "pp-test-a",
+            "amount": "100000000001"
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Put less into the pool than the smallest deposit (1 share after the fee)",
+          "how": "simulated",
+          "expected": {
+            "by": "pool",
+            "code": "WrongExtAmount"
+          },
+          "got": {
+            "by": "pool",
+            "error": 6
+          },
+          "op": {
+            "kind": "poolDeposit",
+            "owner": "pp-test-a",
+            "amount": "10099999"
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Spend again the notes of a past private payment",
+          "how": "simulated",
+          "expected": {
+            "by": "pool",
+            "code": "AlreadySpentNullifier"
+          },
+          "got": {
+            "by": "pool",
+            "error": 9
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Pay with notes that do not exist",
+          "how": "simulated",
+          "expected": {
+            "by": "verifier",
+            "code": "InvalidProof"
+          },
+          "got": {
+            "by": "verifier",
+            "error": 0
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Pay with a proof made for an allowlist other than the pool's",
+          "how": "simulated",
+          "expected": {
+            "by": "pool",
+            "code": "InvalidProof"
+          },
+          "got": {
+            "by": "pool",
+            "error": 7
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "As the relayer, turn a payment it carries into a withdrawal to itself",
+          "how": "simulated",
+          "expected": {
+            "by": "pool",
+            "code": "WrongExtHash"
+          },
+          "got": {
+            "by": "pool",
+            "error": 10
+          },
+          "ledger": 6300871
+        },
+        {
+          "title": "Put shares into the pool from an account that was not admitted",
+          "how": "wallet",
+          "expected": {
+            "by": "wallet",
+            "code": "NotAdmitted"
+          },
+          "got": {
+            "by": "wallet",
+            "message": "ASP membership sync required: RegisterAtASP"
+          }
+        },
+        {
+          "title": "Pay privately with no notes",
+          "how": "wallet",
+          "expected": {
+            "by": "wallet",
+            "code": "InsufficientNotes"
+          },
+          "got": {
+            "by": "wallet",
+            "message": "you have nothing to send; deposit first"
+          }
+        }
+      ],
+      "allowed": [],
+      "after": {
+        "network": "testnet",
+        "ledger": 6300879,
+        "readAt": "2026-12-17T17:20:52Z",
+        "vault": {
+          "address": "CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B",
+          "asset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+          "assetCode": "USDC",
+          "totalSupply": "1000000000",
+          "netFunds": "1000040269",
+          "idle": "0",
+          "invested": "1000040930",
+          "total": "1000040930",
+          "allocations": [
+            {
+              "strategy": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+              "amount": "1000040930",
+              "paused": false
+            }
+          ],
+          "reports": [
+            {
+              "gainsOrLosses": "3309",
+              "lockedFee": "3311",
+              "prevBalance": "1000044241"
+            }
+          ],
+          "assetBalance": "0",
+          "lockedShares": "1000"
+        },
+        "strategy": {
+          "address": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+          "blendPool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+          "reserveId": 3,
+          "vaultBalance": "1000044241",
+          "vaultShares": "926332089",
+          "totalShares": "764585038441",
+          "totalBTokens": "764585038441",
+          "blendBTokens": "764585038441",
+          "blendBRate": "1079574219002"
+        },
+        "pool": {
+          "address": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+          "shareBalance": "0",
+          "notesTotal": "0",
+          "feesTotal": "0",
+          "nextIndex": "18",
+          "levels": 20
+        },
+        "allowlist": {
+          "address": "CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+          "nextIndex": "2",
+          "levels": 10
+        },
+        "wallets": {
+          "pp-admin": "999999000",
+          "pp-asp": "0",
+          "pp-fees": "0",
+          "pp-treasury": "0",
+          "pp-sponsor": "0",
+          "pp-relayer-1": "0",
+          "pp-relayer-2": "0",
+          "pp-relayer-3": "0",
+          "pp-attest": "0",
+          "pp-test-a": "0",
+          "pp-test-b": "0"
+        },
+        "usdc": {
+          "pp-admin": "500000000",
+          "pp-fees": "900033",
+          "pp-treasury": "7000000000",
+          "pp-test-a": "2629530075",
+          "pp-test-b": "369610406"
+        },
+        "booked": {
+          "gainsOrLosses": "0",
+          "lockedFee": "3311",
+          "prevBalance": "1000040932"
+        },
+        "protocolFeeReceiverCanHold": false,
+        "depositsPaused": false
+      },
+      "closing": []
+    },
+    {
+      "title": "With the strategy paused",
+      "notes": {
+        "pp-test-a": "0"
+      },
+      "setup": [
+        {
+          "title": "Company A deposits 5 USDC into the vault, not invested yet",
+          "hash": "e8c3de47322f5eff9e1159fc52a8c8bab7429e85e2ac0aa622fd442b4e8033b2"
+        },
+        {
+          "title": "The manager gives the holders back the fee locked so far, which testnet cannot pay out",
+          "hash": "18ba216cfa11b85822666d05a2fc9d5cf567e754a68179ec64c4ed203c91277f"
+        },
+        {
+          "title": "The manager pauses the Blend strategy",
+          "hash": "9c5b8fd7e0546a8335cbc2f313041724c3f78f960270afe857db1bb40735da80"
+        }
+      ],
+      "before": {
+        "network": "testnet",
+        "ledger": 6300884,
+        "readAt": "2026-12-17T17:21:16Z",
+        "vault": {
+          "address": "CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B",
+          "asset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+          "assetCode": "USDC",
+          "totalSupply": "1049997984",
+          "netFunds": "1050043575",
+          "idle": "50000000",
+          "invested": "1000044389",
+          "total": "1050044389",
+          "allocations": [
+            {
+              "strategy": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+              "amount": "1000044389",
+              "paused": true
+            }
+          ],
+          "reports": [
+            {
+              "gainsOrLosses": "4073",
+              "lockedFee": "0",
+              "prevBalance": "1000044389"
+            }
+          ],
+          "assetBalance": "50000000",
+          "lockedShares": "1000"
+        },
+        "strategy": {
+          "address": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+          "blendPool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+          "reserveId": 3,
+          "vaultBalance": "1000044389",
+          "vaultShares": "926332089",
+          "totalShares": "764585038441",
+          "totalBTokens": "764585038441",
+          "blendBTokens": "764585038441",
+          "blendBRate": "1079574378468"
+        },
+        "pool": {
+          "address": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+          "shareBalance": "0",
+          "notesTotal": "0",
+          "feesTotal": "0",
+          "nextIndex": "18",
+          "levels": 20
+        },
+        "allowlist": {
+          "address": "CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+          "nextIndex": "2",
+          "levels": 10
+        },
+        "wallets": {
+          "pp-admin": "999999000",
+          "pp-asp": "0",
+          "pp-fees": "0",
+          "pp-treasury": "0",
+          "pp-sponsor": "0",
+          "pp-relayer-1": "0",
+          "pp-relayer-2": "0",
+          "pp-relayer-3": "0",
+          "pp-attest": "0",
+          "pp-test-a": "49997984",
+          "pp-test-b": "0"
+        },
+        "usdc": {
+          "pp-admin": "500000000",
+          "pp-fees": "900033",
+          "pp-treasury": "7000000000",
+          "pp-test-a": "2579530075",
+          "pp-test-b": "369610406"
+        },
+        "booked": {
+          "gainsOrLosses": "3984",
+          "lockedFee": "0",
+          "prevBalance": "1000044300"
+        },
+        "protocolFeeReceiverCanHold": false,
+        "depositsPaused": false
+      },
+      "cases": [
+        {
+          "title": "Invest the idle USDC, signed before the pause",
+          "how": "sent",
+          "expected": {
+            "by": "vault",
+            "code": "StrategyPaused"
+          },
+          "got": {
+            "by": "vault",
+            "error": 144
+          },
+          "op": {
+            "kind": "invest",
+            "amount": "50000000"
+          },
+          "hash": "91eb535d51736a00581b7d1461db12869285c927bbd3c469d1028909425e5761",
+          "ledger": 6300885
+        }
+      ],
+      "allowed": [
+        {
+          "title": "Company A can redeem all its shares",
+          "op": {
+            "kind": "redeem",
+            "from": "pp-test-a",
+            "shares": "49997984"
+          },
+          "accepted": true,
+          "ledger": 6300885
+        },
+        {
+          "title": "The vault's first depositor can redeem all its shares, invested in the strategy",
+          "op": {
+            "kind": "redeem",
+            "from": "pp-admin",
+            "shares": "999999000"
+          },
+          "accepted": true,
+          "ledger": 6300885
+        },
+        {
+          "title": "Company A can deposit, and its USDC waits in the vault",
+          "op": {
+            "kind": "deposit",
+            "from": "pp-test-a",
+            "amount": "50000000",
+            "invest": true
+          },
+          "accepted": true,
+          "ledger": 6300885
+        }
+      ],
+      "after": {
+        "network": "testnet",
+        "ledger": 6300885,
+        "readAt": "2026-12-17T17:21:22Z",
+        "vault": {
+          "address": "CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B",
+          "asset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+          "assetCode": "USDC",
+          "totalSupply": "1049997984",
+          "netFunds": "1050043598",
+          "idle": "50000000",
+          "invested": "1000044418",
+          "total": "1050044418",
+          "allocations": [
+            {
+              "strategy": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+              "amount": "1000044418",
+              "paused": true
+            }
+          ],
+          "reports": [
+            {
+              "gainsOrLosses": "4102",
+              "lockedFee": "0",
+              "prevBalance": "1000044418"
+            }
+          ],
+          "assetBalance": "50000000",
+          "lockedShares": "1000"
+        },
+        "strategy": {
+          "address": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+          "blendPool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+          "reserveId": 3,
+          "vaultBalance": "1000044418",
+          "vaultShares": "926332089",
+          "totalShares": "764585038441",
+          "totalBTokens": "764585038441",
+          "blendBTokens": "764585038441",
+          "blendBRate": "1079574410360"
+        },
+        "pool": {
+          "address": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+          "shareBalance": "0",
+          "notesTotal": "0",
+          "feesTotal": "0",
+          "nextIndex": "18",
+          "levels": 20
+        },
+        "allowlist": {
+          "address": "CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+          "nextIndex": "2",
+          "levels": 10
+        },
+        "wallets": {
+          "pp-admin": "999999000",
+          "pp-asp": "0",
+          "pp-fees": "0",
+          "pp-treasury": "0",
+          "pp-sponsor": "0",
+          "pp-relayer-1": "0",
+          "pp-relayer-2": "0",
+          "pp-relayer-3": "0",
+          "pp-attest": "0",
+          "pp-test-a": "49997984",
+          "pp-test-b": "0"
+        },
+        "usdc": {
+          "pp-admin": "500000000",
+          "pp-fees": "900033",
+          "pp-treasury": "7000000000",
+          "pp-test-a": "2579530075",
+          "pp-test-b": "369610406"
+        },
+        "booked": {
+          "gainsOrLosses": "3984",
+          "lockedFee": "0",
+          "prevBalance": "1000044300"
+        },
+        "protocolFeeReceiverCanHold": false,
+        "depositsPaused": false
+      },
+      "closing": [
+        {
+          "title": "The manager resumes the strategy",
+          "hash": "de1ce84eba595c1d6ad7af55a62ea1792ccb294712ad142a9e1458ac3d874fd7"
+        }
+      ]
+    },
+    {
+      "title": "With the pool's deposits paused",
+      "notes": {
+        "pp-test-a": "20000000"
+      },
+      "setup": [
+        {
+          "title": "Company A puts 2 shares into the private pool",
+          "hash": "ceabb691d7aed4c97891552b72f4dd3aea6a1640e149d9857c652b539a19df84"
+        },
+        {
+          "title": "The operator pauses the pool's deposits",
+          "hash": "41677fa4dbfc5074d44077892804863d701e23e4d797d846d594995bff3e2559"
+        }
+      ],
+      "before": {
+        "network": "testnet",
+        "ledger": 6300892,
+        "readAt": "2026-12-17T17:21:59Z",
+        "vault": {
+          "address": "CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B",
+          "asset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+          "assetCode": "USDC",
+          "totalSupply": "1049997984",
+          "netFunds": "1050043764",
+          "idle": "50000000",
+          "invested": "1000044625",
+          "total": "1050044625",
+          "allocations": [
+            {
+              "strategy": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+              "amount": "1000044625",
+              "paused": false
+            }
+          ],
+          "reports": [
+            {
+              "gainsOrLosses": "4309",
+              "lockedFee": "0",
+              "prevBalance": "1000044625"
+            }
+          ],
+          "assetBalance": "50000000",
+          "lockedShares": "1000"
+        },
+        "strategy": {
+          "address": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+          "blendPool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+          "reserveId": 3,
+          "vaultBalance": "1000044625",
+          "vaultShares": "926332089",
+          "totalShares": "764585038441",
+          "totalBTokens": "764585038441",
+          "blendBTokens": "764585038441",
+          "blendBRate": "1079574633612"
+        },
+        "pool": {
+          "address": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+          "shareBalance": "20100000",
+          "notesTotal": "20000000",
+          "feesTotal": "100000",
+          "nextIndex": "20",
+          "levels": 20
+        },
+        "allowlist": {
+          "address": "CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+          "nextIndex": "2",
+          "levels": 10
+        },
+        "wallets": {
+          "pp-admin": "999999000",
+          "pp-asp": "0",
+          "pp-fees": "0",
+          "pp-treasury": "0",
+          "pp-sponsor": "0",
+          "pp-relayer-1": "0",
+          "pp-relayer-2": "0",
+          "pp-relayer-3": "0",
+          "pp-attest": "0",
+          "pp-test-a": "29897984",
+          "pp-test-b": "0"
+        },
+        "usdc": {
+          "pp-admin": "500000000",
+          "pp-fees": "900033",
+          "pp-treasury": "7000000000",
+          "pp-test-a": "2579530075",
+          "pp-test-b": "369610406"
+        },
+        "booked": {
+          "gainsOrLosses": "3984",
+          "lockedFee": "0",
+          "prevBalance": "1000044300"
+        },
+        "protocolFeeReceiverCanHold": false,
+        "depositsPaused": true
+      },
+      "cases": [
+        {
+          "title": "Put 2 more shares into the pool",
+          "how": "simulated",
+          "expected": {
+            "by": "pool",
+            "code": "DepositsPaused"
+          },
+          "got": {
+            "by": "pool",
+            "error": 18
+          },
+          "op": {
+            "kind": "poolDeposit",
+            "owner": "pp-test-a",
+            "amount": "20100000"
+          },
+          "ledger": 6300892
+        },
+        {
+          "title": "The same, from company A's wallet",
+          "how": "wallet",
+          "expected": {
+            "by": "wallet",
+            "code": "DepositsPaused"
+          },
+          "got": {
+            "by": "wallet",
+            "message": "deposits into pool CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ are paused"
+          }
+        }
+      ],
+      "allowed": [],
+      "after": {
+        "network": "testnet",
+        "ledger": 6300896,
+        "readAt": "2026-12-17T17:22:19Z",
+        "vault": {
+          "address": "CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B",
+          "asset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+          "assetCode": "USDC",
+          "totalSupply": "1049997984",
+          "netFunds": "1050043858",
+          "idle": "50000000",
+          "invested": "1000044743",
+          "total": "1050044743",
+          "allocations": [
+            {
+              "strategy": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+              "amount": "1000044743",
+              "paused": false
+            }
+          ],
+          "reports": [
+            {
+              "gainsOrLosses": "4427",
+              "lockedFee": "0",
+              "prevBalance": "1000044743"
+            }
+          ],
+          "assetBalance": "50000000",
+          "lockedShares": "1000"
+        },
+        "strategy": {
+          "address": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+          "blendPool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+          "reserveId": 3,
+          "vaultBalance": "1000044743",
+          "vaultShares": "926332089",
+          "totalShares": "764585038441",
+          "totalBTokens": "764585038441",
+          "blendBTokens": "764585038441",
+          "blendBRate": "1079574761183"
+        },
+        "pool": {
+          "address": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+          "shareBalance": "20100000",
+          "notesTotal": "20000000",
+          "feesTotal": "100000",
+          "nextIndex": "20",
+          "levels": 20
+        },
+        "allowlist": {
+          "address": "CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+          "nextIndex": "2",
+          "levels": 10
+        },
+        "wallets": {
+          "pp-admin": "999999000",
+          "pp-asp": "0",
+          "pp-fees": "0",
+          "pp-treasury": "0",
+          "pp-sponsor": "0",
+          "pp-relayer-1": "0",
+          "pp-relayer-2": "0",
+          "pp-relayer-3": "0",
+          "pp-attest": "0",
+          "pp-test-a": "29897984",
+          "pp-test-b": "0"
+        },
+        "usdc": {
+          "pp-admin": "500000000",
+          "pp-fees": "900033",
+          "pp-treasury": "7000000000",
+          "pp-test-a": "2579530075",
+          "pp-test-b": "369610406"
+        },
+        "booked": {
+          "gainsOrLosses": "3984",
+          "lockedFee": "0",
+          "prevBalance": "1000044300"
+        },
+        "protocolFeeReceiverCanHold": false,
+        "depositsPaused": true
+      },
+      "closing": [
+        {
+          "title": "Still paused, company A takes all its shares out of the pool",
+          "hash": "1e7168f58f582f8b8feaf97cbf8c72cbc578439cb6183b0d2dc18f3156bb3049"
+        },
+        {
+          "title": "The operator resumes the pool's deposits",
+          "hash": "68223185d62c726569e95dd9c7eb51a0c7ddfc77f3ba0911cbb758fe66b69877"
+        }
+      ]
+    },
+    {
+      "title": "With the shares already redeemed",
+      "notes": {
+        "pp-test-a": "0"
+      },
+      "setup": [
+        {
+          "title": "Company A redeems all its shares",
+          "hash": "3359a698aeaee3b40c9885be07b4da6b2860973467cb998358aea02a0023615b"
+        }
+      ],
+      "before": {
+        "network": "testnet",
+        "ledger": 6300904,
+        "readAt": "2026-12-17T17:22:57Z",
+        "vault": {
+          "address": "CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B",
+          "asset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+          "assetCode": "USDC",
+          "totalSupply": "1000200000",
+          "netFunds": "1000243880",
+          "idle": "199832",
+          "invested": "1000044048",
+          "total": "1000243880",
+          "allocations": [
+            {
+              "strategy": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+              "amount": "1000044048",
+              "paused": false
+            }
+          ],
+          "reports": [
+            {
+              "gainsOrLosses": "0",
+              "lockedFee": "932",
+              "prevBalance": "1000044980"
+            }
+          ],
+          "assetBalance": "199832",
+          "lockedShares": "1000"
+        },
+        "strategy": {
+          "address": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+          "blendPool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+          "reserveId": 3,
+          "vaultBalance": "1000044980",
+          "vaultShares": "926332089",
+          "totalShares": "764585038441",
+          "totalBTokens": "764585038441",
+          "blendBTokens": "764585038441",
+          "blendBRate": "1079575016328"
+        },
+        "pool": {
+          "address": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+          "shareBalance": "200000",
+          "notesTotal": "0",
+          "feesTotal": "200000",
+          "nextIndex": "22",
+          "levels": 20
+        },
+        "allowlist": {
+          "address": "CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+          "nextIndex": "2",
+          "levels": 10
+        },
+        "wallets": {
+          "pp-admin": "999999000",
+          "pp-asp": "0",
+          "pp-fees": "0",
+          "pp-treasury": "0",
+          "pp-sponsor": "0",
+          "pp-relayer-1": "0",
+          "pp-relayer-2": "0",
+          "pp-relayer-3": "0",
+          "pp-attest": "0",
+          "pp-test-a": "0",
+          "pp-test-b": "0"
+        },
+        "usdc": {
+          "pp-admin": "500000000",
+          "pp-fees": "900033",
+          "pp-treasury": "7000000000",
+          "pp-test-a": "2629330243",
+          "pp-test-b": "369610406"
+        },
+        "booked": {
+          "gainsOrLosses": "0",
+          "lockedFee": "932",
+          "prevBalance": "1000044980"
+        },
+        "protocolFeeReceiverCanHold": false,
+        "depositsPaused": false
+      },
+      "cases": [
+        {
+          "title": "Redeem the same shares again, signed before the first redemption",
+          "how": "sent",
+          "expected": {
+            "by": "vault",
+            "code": "InsufficientBalance"
+          },
+          "got": {
+            "by": "vault",
+            "error": 111
+          },
+          "op": {
+            "kind": "redeem",
+            "from": "pp-test-a",
+            "shares": "49797984"
+          },
+          "hash": "ff0e90346b3e69cbc3acd1598c2a97d4cddcf8ac56623fab7c42fc552b2e759a",
+          "ledger": 6300905
+        }
+      ],
+      "allowed": [],
+      "after": {
+        "network": "testnet",
+        "ledger": 6300905,
+        "readAt": "2026-12-17T17:23:02Z",
+        "vault": {
+          "address": "CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B",
+          "asset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+          "assetCode": "USDC",
+          "totalSupply": "1000200000",
+          "netFunds": "1000243904",
+          "idle": "199832",
+          "invested": "1000044077",
+          "total": "1000243909",
+          "allocations": [
+            {
+              "strategy": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+              "amount": "1000044077",
+              "paused": false
+            }
+          ],
+          "reports": [
+            {
+              "gainsOrLosses": "29",
+              "lockedFee": "932",
+              "prevBalance": "1000045009"
+            }
+          ],
+          "assetBalance": "199832",
+          "lockedShares": "1000"
+        },
+        "strategy": {
+          "address": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+          "blendPool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+          "reserveId": 3,
+          "vaultBalance": "1000045009",
+          "vaultShares": "926332089",
+          "totalShares": "764585038441",
+          "totalBTokens": "764585038441",
+          "blendBTokens": "764585038441",
+          "blendBRate": "1079575048221"
+        },
+        "pool": {
+          "address": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+          "shareBalance": "200000",
+          "notesTotal": "0",
+          "feesTotal": "200000",
+          "nextIndex": "22",
+          "levels": 20
+        },
+        "allowlist": {
+          "address": "CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+          "nextIndex": "2",
+          "levels": 10
+        },
+        "wallets": {
+          "pp-admin": "999999000",
+          "pp-asp": "0",
+          "pp-fees": "0",
+          "pp-treasury": "0",
+          "pp-sponsor": "0",
+          "pp-relayer-1": "0",
+          "pp-relayer-2": "0",
+          "pp-relayer-3": "0",
+          "pp-attest": "0",
+          "pp-test-a": "0",
+          "pp-test-b": "0"
+        },
+        "usdc": {
+          "pp-admin": "500000000",
+          "pp-fees": "900033",
+          "pp-treasury": "7000000000",
+          "pp-test-a": "2629330243",
+          "pp-test-b": "369610406"
+        },
+        "booked": {
+          "gainsOrLosses": "0",
+          "lockedFee": "932",
+          "prevBalance": "1000044980"
+        },
+        "protocolFeeReceiverCanHold": false,
+        "depositsPaused": false
+      },
+      "closing": []
+    }
+  ]
+}

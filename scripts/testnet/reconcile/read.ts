@@ -46,7 +46,7 @@ const allowlistId = deployments.asp_membership;
 type Raw = Record<string, unknown>;
 const big = (value: unknown) => BigInt(value as bigint | number | string);
 
-/** What `readSnapshot` gives: the readings without the lifetimes, and two things only the recorded run needs. */
+/** What `readSnapshot` gives: the readings without the lifetimes, and what only the recorded runs need. */
 export type Snapshot = Omit<Readings, "lifetimes" | "entries"> & {
   /** USDC of each account that has a trustline to it. */
   usdc: Record<string, bigint>;
@@ -54,6 +54,8 @@ export type Snapshot = Omit<Readings, "lifetimes" | "entries"> & {
   booked: Readings["vault"]["reports"][number];
   /** Whether DeFindex's fee receiver has a trustline to the asset. Without one the vault cannot pay its fee. */
   protocolFeeReceiverCanHold: boolean;
+  /** Whether the pool refuses deposits. Missing from the first recorded run, when it did not. */
+  depositsPaused?: boolean;
 };
 
 /** Who receives DeFindex's part of the vault's fee, fixed when the vault was created. */
@@ -191,6 +193,7 @@ async function readOnce() {
     usdc: accountsUsdc,
     booked: asReport(booked?.value as Raw),
     protocolFeeReceiverCanHold: protocolBalance !== undefined,
+    depositsPaused: Boolean(poolInstance.storage.get("DepositsPaused")),
   };
   return { readings, consistent, ledgers };
 }

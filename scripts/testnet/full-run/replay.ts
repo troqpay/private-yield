@@ -137,6 +137,7 @@ export function worldFrom(snapshot: Snapshot, notes: Record<string, bigint>, out
   world.pool.notesTotal = pool.notesTotal;
   world.pool.feesTotal = pool.feesTotal;
   world.pool.notes = { ...notes };
+  world.pool.depositsPaused = snapshot.depositsPaused ?? false;
   return world;
 }
 

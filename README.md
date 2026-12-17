@@ -101,6 +101,7 @@ Read-only checks that need no keys:
 
 ```bash
 npm run reconcile                                      # invariants INV-1 to INV-6, written to evidence/
+npm run failures                                       # what the contracts must refuse, simulated on them
 npm run replay                                         # the recorded full cycle against the model, offline
 node scripts/testnet/extend.ts --check --min-days 30   # every contract stays alive
 node scripts/testnet/balances.ts                       # test accounts, vault and pool
@@ -126,8 +127,17 @@ whole deployment was read before and after each transaction, and
 `npm run replay` follows the record on the model and fails if any value is off
 by more than one unit. It also runs in CI.
 
-The scripts that create the deployment (`accounts.ts`, `vault.ts` and `spp.ts`)
-and run the cycle (`full-run.ts`) sign with local Stellar CLI identities, whose keys never enter this repository.
+The [refused transactions](evidence/failures-6300871.md) cover what must not go
+through: deposits of nothing, over the limit or while paused, an investment by
+someone who is not the manager, redemptions above the balance, a note spent
+twice, a forged proof, a relayer that changes a payment and an account that was
+not admitted. Each was refused with the expected error and no balance moved.
+While the strategy or the pool's deposits are paused, people can still take
+their money out.
+
+The scripts that create the deployment (`accounts.ts`, `vault.ts` and `spp.ts`),
+run the cycle (`full-run.ts`) and record the refusals (`failures.ts --record`)
+sign with local Stellar CLI identities, whose keys never enter this repository.
 
 ## Product flow
 
@@ -181,9 +191,9 @@ events and ledger-entry reads. It does not depend on Horizon.
 | `src/config/` | Public testnet contract manifests and pinned circuit metadata |
 | `scripts/` | Deployment, fee measurement and browser smoke tests |
 | `packages/sdk/` | The network's SDK; today the accounting model of the vault, strategy and pool, with its property tests |
-| `scripts/testnet/` | Create, extend and read the v2 deployment, run the full cycle and replay it; browser check with the SPP SDK |
+| `scripts/testnet/` | Create, extend and read the v2 deployment, run the full cycle, replay it and try what must be refused; browser check with the SPP SDK |
 | `deployments/testnet/v2/` | The v2 deployment: contracts, roles, build hashes, circuit lock and transactions |
-| `evidence/` | Reconciliations and recorded cycles of the v2 deployment, as JSON with a Markdown summary |
+| `evidence/` | Reconciliations, recorded cycles and refused transactions of the v2 deployment, as JSON with a Markdown summary |
 | `tests/` | Unit and service tests for the public core |
 | `docs/` | Architecture, privacy model, evidence and roadmap |
 

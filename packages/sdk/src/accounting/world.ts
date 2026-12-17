@@ -39,8 +39,8 @@ export interface World {
 export type Op =
   /** A depositor puts USDC into the vault. */
   | { kind: "deposit"; from: string; amount: bigint; invest: boolean }
-  /** A holder redeems vault shares for USDC. */
-  | { kind: "redeem"; from: string; shares: bigint }
+  /** A holder redeems vault shares for USDC, for no less than `minOut`. */
+  | { kind: "redeem"; from: string; shares: bigint; minOut?: bigint }
   /** The manager moves idle USDC into the strategy. */
   | { kind: "invest"; amount: bigint }
   /** The manager brings USDC back from the strategy. */
@@ -128,7 +128,7 @@ export function apply(world: World, op: Op): World {
       debit(usdc, op.from, op.amount, "token", "BalanceError");
       break;
     case "redeem":
-      credit(usdc, op.from, vaultWithdraw(vault, strategy, op.from, op.shares).received);
+      credit(usdc, op.from, vaultWithdraw(vault, strategy, op.from, op.shares, op.minOut).received);
       break;
     case "invest":
       payFees(next, rebalanceInvest(vault, strategy, op.amount));
