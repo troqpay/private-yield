@@ -1,7 +1,7 @@
 // Puts the hosted network's testnet secrets into its Railway services, from
 // the local Stellar CLI identities and keys directory, without printing them:
 //   network: ASP_ADMIN_SECRET (pp-asp), RELAYER_SECRETS (pp-relayer-1..3) and
-//            RECEIPT_SIGNER_SECRET (the receipt key, made here the first time)
+//            RECEIPT_SIGNER_SECRET (pp-attest, the receipt key)
 //   auditor: GVK_PRIVATE_KEY_JSON (the view key)
 //
 //   node scripts/testnet/railway-secrets.ts <project id> <environment id> <network service id> <auditor service id>
@@ -9,10 +9,12 @@
 //
 // Each key is derived from its identity's seed phrase as the Stellar CLI does
 // (SEP-5, m/44'/148'/0') and checked against the public address in
-// network.json before it goes anywhere. Uses the Railway CLI's login. Prints
-// variable names and public addresses only.
+// network.json before it goes anywhere. --check also writes pp-attest's key to
+// the keys directory (receipt-signer.secret, owner only) for a local service's
+// RECEIPT_SIGNER_KEY_FILE. Uses the Railway CLI's login. Prints variable names
+// and public addresses only.
 import { createHmac, pbkdf2Sync } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -47,16 +49,11 @@ function identity(name: string): Keypair {
   return keypair;
 }
 
-/** The key that signs the network's receipts. It holds no funds, so a random key in the keys directory does. */
-function receiptKey(): Keypair {
-  const file = join(KEYS_DIR, "receipt-signer.secret");
-  if (!existsSync(file)) writeFileSync(file, `${Keypair.random().secret()}\n`, { mode: 0o600, flag: "wx" });
-  return Keypair.fromSecret(readFileSync(file, "utf8").trim());
-}
-
 const asp = identity("pp-asp");
 const relayers = ["pp-relayer-1", "pp-relayer-2", "pp-relayer-3"].map(identity);
-const receipts = receiptKey();
+// pp-attest signs receipts only and holds no funds.
+const receipts = identity("pp-attest");
+writeFileSync(join(KEYS_DIR, "receipt-signer.secret"), `${receipts.secret()}\n`, { mode: 0o600 });
 console.log(`pp-asp ${asp.publicKey()}; relayers ${relayers.map((keypair) => keypair.publicKey().slice(0, 8)).join(", ")}: match network.json`);
 console.log(`receipt key ${receipts.publicKey()}`);
 if (check) process.exit(0);
