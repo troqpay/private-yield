@@ -31,12 +31,14 @@ export function chainSource(deployment: Deployment, cli: CliOptions): AuditSourc
       if (transaction.operations.length !== 1 || operation.type !== "invokeHostFunction") return landed;
       if (operation.func.switch() !== xdr.HostFunctionType.hostFunctionTypeInvokeContract()) return landed;
       const call = operation.func.invokeContract();
+      const called = { contract: Address.fromScAddress(call.contractAddress()).toString(), fn: call.functionName().toString() };
+      // Only the pool's transact has a proof to read; any other call is refused by its name.
+      if (called.contract !== deployment.settlement.pool || called.fn !== "transact") return { ...landed, ...called };
       const proof = call.args()[0];
       const field = (name: string) => proof?.map()?.find((entry) => entry.key().sym().toString() === name)?.val();
       return {
         ...landed,
-        contract: Address.fromScAddress(call.contractAddress()).toString(),
-        fn: call.functionName().toString(),
+        ...called,
         commitments: ["output_commitment0", "output_commitment1"].map(field).filter((value): value is xdr.ScVal => !!value).map((value) => toHex(scValToBigInt(value))),
       };
     },

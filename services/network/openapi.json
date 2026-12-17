@@ -212,7 +212,7 @@
     },
     "/v1/requests": {
       "post": {
-        "summary": "Publish a signed payment request; the session must be the payee, already admitted",
+        "summary": "Publish a signed payment request; the session must be the payee, already admitted, and the request's member must be a member of the network",
         "security": [
           {
             "session": []
@@ -263,6 +263,16 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "400": {
+            "description": "The request is malformed, badly signed, settles elsewhere, or names an unknown member (UnknownMember)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -408,7 +418,7 @@
     },
     "/v1/requests/{id}/payment": {
       "post": {
-        "summary": "Report the private transfer that pays the request; the auditor confirms it",
+        "summary": "Report the private transfer that pays the request; the auditor confirms it. Only a transfer the network relayed for this account is accepted (NotRelayed), and only while this account holds the reservation (NotReserved: quote again and report the same transfer)",
         "security": [
           {
             "session": []
@@ -470,6 +480,16 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "description": "NotRelayed, NotReserved, TransactionUsed, PaymentReported, or the request is no longer payable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -684,7 +704,7 @@
     },
     "/v1/relay/lease": {
       "post": {
-        "summary": "Holds a relayer for this account for 3 minutes, so two payers never share a sequence number. Asking again keeps the same relayer.",
+        "summary": "Holds a relayer for this account for 3 minutes, so two payers never share a sequence number. Asking again keeps the same relayer. Only for an account holding a reservation to pay a request",
         "security": [
           {
             "session": []
@@ -720,13 +740,23 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "description": "NotReserved: ask for a quote first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
     },
     "/v1/relay": {
       "post": {
-        "summary": "The relayer signs a private transfer: one `transact` call on the network's pool, sent by the leased relayer, with ext_amount 0 and a fee of at most 2 XLM. Anything else is refused.",
+        "summary": "The relayer signs a private transfer: one `transact` call on the network's pool, sent by the leased relayer, with ext_amount 0 and a fee of at most 2 XLM. Anything else is refused. The signed transaction can land for 2 minutes, and the network keeps it as this account's: only this account can report it. At most 20 transfers per account in 10 minutes",
         "security": [
           {
             "session": []
@@ -778,6 +808,16 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "description": "RateLimited: too many transfers from this account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }

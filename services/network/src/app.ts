@@ -66,6 +66,8 @@ export function createApp(options: AppOptions) {
           const spent = await tx.query("INSERT INTO session_nonces (nonce, account) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING nonce", [claim.nonce, claim.account]);
           if (spent.length === 0) throw new HttpError(401, "BadSessionProof", "this proof was used already");
           await tx.query("DELETE FROM sessions WHERE expires_at < $1", [now()]);
+          // A proof is good for five minutes, so a day-old nonce has no use.
+          await tx.query("DELETE FROM session_nonces WHERE used_at < $1", [new Date(now().getTime() - 86_400_000)]);
           await tx.query("INSERT INTO sessions (token_hash, account, expires_at) VALUES ($1, $2, $3)", [tokenHash(token), claim.account, expiresAt]);
         });
         return { status: 201, body: { token, account: claim.account, expiresAt: expiresAt.toISOString() } };

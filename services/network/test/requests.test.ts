@@ -12,6 +12,12 @@ const PRICE = { supply: 1_002_390_000_000n, funds: 1_003_124_455_781n, ledger: 6
 const T0 = new Date("2026-12-20T10:00:00Z");
 const minutes = (n: number) => new Date(T0.getTime() + n * 60_000);
 const tx = () => randomBytes(32).toString("hex");
+/** A transfer the relayer signed for `who`: the only kind a payer can report. */
+const relayed = async (who: { account: string }) => {
+  const hash = tx();
+  await service.db.query("INSERT INTO relayed (transaction, account, relayed_at) VALUES ($1, $2, $3)", [hash, who.account, T0]);
+  return hash;
+};
 
 let service: Awaited<ReturnType<typeof startService>>;
 afterEach(() => service?.close());
@@ -54,6 +60,15 @@ describe("publishing", () => {
     expect(first).toMatchObject({ status: 201, body: { status: "open", request: signed } });
     expect((await service.call("POST", "/v1/requests", signed, payee.token)).status).toBe(200);
     expect((await service.call("GET", `/v1/requests/${first.body.id}`)).body.status).toBe("open");
+  });
+
+  it("refuses a request for a member the network does not have", async () => {
+    const { payee } = await start();
+    const signed = await signRequest(
+      newRequest({ member: "not-a-member", payee: { account: payee.account, name: "Northwind Supply Ltd", country: "DE" }, amount: "1", reference: "X", settlement: readDeployment().settlement, expiresIn: 3600, now: T0 }),
+      keypairSigner(payee.keypair),
+    );
+    expect((await service.call("POST", "/v1/requests", signed, payee.token)).body.error).toBe("UnknownMember");
   });
 
   it("refuses a request of another account, a changed one and an unadmitted payee", async () => {
@@ -107,7 +122,7 @@ describe("paying", () => {
     expect((await service.call("POST", `/v1/requests/${id}/quote`, {}, a.token)).status).toBe(200);
     service.setClock(minutes(10));
     expect((await service.call("GET", `/v1/requests/${id}`)).body.status).toBe("open");
-    expect((await service.call("POST", `/v1/requests/${id}/payment`, { transaction: tx() }, a.token)).body.error).toBe("NotReserved");
+    expect((await service.call("POST", `/v1/requests/${id}/payment`, { transaction: await relayed(a) }, a.token)).body.error).toBe("NotReserved");
     expect((await service.call("POST", `/v1/requests/${id}/quote`, {}, b.token)).status).toBe(200);
   });
 
@@ -125,7 +140,7 @@ describe("paying", () => {
     service.setClock(minutes(1));
     expect(await send(`/v1/requests/${id}/quote`, {}, "quote-key-1")).toEqual(first);
     expect((await send(`/v1/requests/${id}/payment`, {}, "quote-key-1")).body.error).toBe("IdempotencyKeyReused");
-    const hash = tx();
+    const hash = await relayed(payer);
     const reported = await send(`/v1/requests/${id}/payment`, { transaction: hash }, "pay-key-1");
     expect(reported.status).toBe(202);
     expect(await send(`/v1/requests/${id}/payment`, { transaction: hash }, "pay-key-1")).toEqual(reported);
@@ -141,7 +156,7 @@ describe("paying", () => {
     expect((await service.call("POST", `/v1/requests/${id}/quote`, {}, a.token)).status).toBe(200);
     service.setClock(minutes(7));
     expect((await service.call("POST", `/v1/requests/${id}/quote`, {}, b.token)).body.error).toBe("Reserved");
-    expect((await service.call("POST", `/v1/requests/${id}/payment`, { transaction: tx() }, a.token)).status).toBe(202);
+    expect((await service.call("POST", `/v1/requests/${id}/payment`, { transaction: await relayed(a) }, a.token)).status).toBe(202);
     expect((await service.call("GET", `/v1/requests/${id}`)).body.status).toBe("paying");
 
     service.setClock(minutes(12));
@@ -153,7 +168,7 @@ describe("paying", () => {
     const { admit, publish, request } = await start();
     const [first, second] = [await publish(), await publish(await request(7200))];
     const payer = await admit();
-    const hash = tx();
+    const hash = await relayed(payer);
     await service.call("POST", `/v1/requests/${first}/quote`, {}, payer.token);
     await service.call("POST", `/v1/requests/${first}/payment`, { transaction: hash }, payer.token);
     await service.call("POST", `/v1/requests/${second}/quote`, {}, payer.token);
@@ -169,11 +184,36 @@ describe("paying", () => {
     const { admit, publish } = await start();
     const id = await publish();
     const payer = await admit();
-    const hash = tx();
+    const hash = await relayed(payer);
     await service.call("POST", `/v1/requests/${id}/quote`, {}, payer.token);
     await service.call("POST", `/v1/requests/${id}/payment`, { transaction: hash }, payer.token);
     expect(await reopen(service.db, id, hash)).toBe(true);
     expect((await service.call("GET", `/v1/requests/${id}`)).body.status).toBe("open");
+  });
+
+  it("refuses a transfer the network did not relay for this payer", async () => {
+    const { admit, publish } = await start();
+    const id = await publish();
+    const [a, b] = [await admit(), await admit()];
+    // b's transfer, seen on the network, reported by a for the request a reserved.
+    const theirs = await relayed(b);
+    await service.call("POST", `/v1/requests/${id}/quote`, {}, a.token);
+    expect((await service.call("POST", `/v1/requests/${id}/payment`, { transaction: theirs }, a.token)).body.error).toBe("NotRelayed");
+    expect((await service.call("POST", `/v1/requests/${id}/payment`, { transaction: tx() }, a.token)).body.error).toBe("NotRelayed");
+    expect((await service.call("GET", `/v1/requests/${id}`)).body.status).toBe("paying");
+  });
+
+  it("a transfer refused for landing late is reported again with a new quote", async () => {
+    const { admit, publish } = await start();
+    const id = await publish();
+    const payer = await admit();
+    const hash = await relayed(payer);
+    await service.call("POST", `/v1/requests/${id}/quote`, {}, payer.token);
+    await service.call("POST", `/v1/requests/${id}/payment`, { transaction: hash }, payer.token);
+    expect(await reopen(service.db, id, hash)).toBe(true);
+    expect((await service.call("POST", `/v1/requests/${id}/payment`, { transaction: hash }, payer.token)).body.error).toBe("NotReserved");
+    expect((await service.call("POST", `/v1/requests/${id}/quote`, {}, payer.token)).status).toBe(200);
+    expect((await service.call("POST", `/v1/requests/${id}/payment`, { transaction: hash }, payer.token)).status).toBe(202);
   });
 
   it("refuses the payee paying itself and an unadmitted payer", async () => {
@@ -197,7 +237,7 @@ describe("cancelling", () => {
     const paying = await publish(await request(7200));
     await service.call("POST", `/v1/requests/${paying}/quote`, {}, payer.token);
     expect((await service.call("POST", `/v1/requests/${paying}/cancel`, {}, payee.token)).body.error).toBe("Reserved");
-    await service.call("POST", `/v1/requests/${paying}/payment`, { transaction: tx() }, payer.token);
+    await service.call("POST", `/v1/requests/${paying}/payment`, { transaction: await relayed(payer) }, payer.token);
     service.setClock(minutes(30));
     expect((await service.call("POST", `/v1/requests/${paying}/cancel`, {}, payee.token)).body.error).toBe("Reserved");
   });

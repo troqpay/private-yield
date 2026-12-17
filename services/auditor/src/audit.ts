@@ -81,12 +81,28 @@ export async function auditPending(db: Db, source: AuditSource, options: { pool:
   const verdicts: Verdict[] = [];
 
   for (const row of pending) {
-    const verdict = await decide(row);
-    verdicts.push(verdict);
-    if (verdict.verdict === "waiting") continue;
+    // A payment that cannot be decided now waits for the next round, and never holds the others back.
+    try {
+      const verdict = await decide(row);
+      if (verdict.verdict !== "waiting") await record(row, verdict);
+      verdicts.push(verdict);
+    } catch (error) {
+      verdicts.push({ id: row.id, transaction: row.payment_tx, verdict: "waiting", reason: (error as Error).message });
+    }
+  }
+  return verdicts;
+
+  /** Writes a verdict. A payment refused once and reported again gets its latest verdict. */
+  async function record(row: Pending, verdict: Exclude<Verdict, { verdict: "waiting" }>): Promise<void> {
+    const commitment = verdict.verdict === "paid" ? verdict.commitment : null;
+    const reason = verdict.verdict === "refused" ? verdict.reason : null;
     await db.transaction(async (tx) => {
+      await tx.query(
+        `INSERT INTO audits (request_id, transaction, verdict, reason, commitment) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (request_id, transaction) DO UPDATE SET verdict = $3, reason = $4, commitment = $5, audited_at = now()`,
+        [row.id, row.payment_tx, verdict.verdict, reason, commitment],
+      );
       if (verdict.verdict === "paid") {
-        await tx.query("INSERT INTO audits (request_id, transaction, verdict, commitment) VALUES ($1, $2, 'paid', $3)", [row.id, row.payment_tx, verdict.commitment]);
         await markPaid(tx, row.id, row.payment_tx);
         // One usage event per confirmed payment, in the same transaction as the verdict.
         if (options.metering)
@@ -105,13 +121,9 @@ export async function auditPending(db: Db, source: AuditSource, options: { pool:
               now(),
             ],
           );
-      } else {
-        await tx.query("INSERT INTO audits (request_id, transaction, verdict, reason) VALUES ($1, $2, 'refused', $3)", [row.id, row.payment_tx, verdict.reason]);
-        await reopen(tx, row.id, row.payment_tx);
-      }
+      } else await reopen(tx, row.id, row.payment_tx);
     });
   }
-  return verdicts;
 
   async function decide(row: Pending): Promise<Verdict> {
     const base = { id: row.id, transaction: row.payment_tx };

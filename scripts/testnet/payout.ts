@@ -8,12 +8,12 @@
 //   node scripts/testnet/payout.ts <member> [--from ISO] [--to ISO] [--service URL] [--statement-only]
 //
 // Writes evidence/payout-<member>-<from>-<to>.json and .csv, and refuses a
-// period it has paid already. With --statement-only it records the statement
+// period that overlaps one it has paid already. With --statement-only it records the statement
 // as evidence/statement-<member>-<from>-<to>.json and .csv and pays nothing. Every signature comes from the Stellar CLI's
 // identities: the session proof with `stellar message sign`, the transactions
 // with `stellar contract invoke`.
 import { spawnSync } from "node:child_process";
-import { existsSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { proveSession } from "../../packages/sdk/src/session.ts";
@@ -71,7 +71,11 @@ if (process.argv.includes("--statement-only")) {
 if (part === 0n) fail("nothing to pay for this period");
 
 const file = join(ROOT, "evidence", `payout-${period}`);
-if (existsSync(`${file}.json`)) fail(`${file}.json exists: this period was paid`);
+// No payment is shared twice: a period that overlaps one already paid is refused.
+for (const name of readdirSync(join(ROOT, "evidence")).filter((name) => name.startsWith(`payout-${member.id}-`) && name.endsWith(".json"))) {
+  const paid = (JSON.parse(readFileSync(join(ROOT, "evidence", name), "utf8")) as { statement: Statement }).statement;
+  if (paid.from < statement.to && statement.from < paid.to) fail(`evidence/${name} already paid ${paid.from} to ${paid.to}; start at --from ${paid.to}`);
+}
 
 const transactions: { step: string; hash: string }[] = [];
 const held = BigInt(await simulate<bigint>(vault, "balance", [address(feesAccount)]));

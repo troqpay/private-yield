@@ -50,6 +50,7 @@ async function connect(saved: Saved, onStage?: (stage: string) => void) {
 function showError(error: unknown) {
   const message = error instanceof PrivatePayError ? error.message : "Something went wrong. Try again.";
   console.error(error);
+  // nosemgrep: the message is escaped by html().
   app.insertAdjacentHTML("beforeend", `<p class="error" data-testid="error">${html(message)}</p>`);
 }
 
@@ -210,7 +211,7 @@ async function renderPay(id: string) {
         <p class="balance" data-testid="pay-amount">${html(request.amount.replace(/0+$/, "").replace(/\.$/, ""))} USDC</p>
         <p>to <strong data-testid="pay-payee">${html(request.payee.name)}</strong> · ${html(request.payee.country)}</p>
         <p class="muted small">${html(request.reference)} · valid until ${html(until)}</p>
-        <button id="pay" data-testid="pay" ${status === "open" || status === "paying" ? "" : "disabled"}>${status === "open" || status === "paying" ? (pay.sentNotReported(id) ? "Finish the payment" : "Pay") : html(status)}</button>
+        <button id="pay" data-testid="pay" ${status === "open" || status === "paying" ? "" : "disabled"}>${status === "open" || status === "paying" ? (pay.unfinished(id) ? "Finish the payment" : "Pay") : html(status)}</button>
         <p class="stage" data-testid="stage"></p>
       </div>`;
     const stage = app.querySelector(".stage")!;
@@ -220,7 +221,9 @@ async function renderPay(id: string) {
       try {
         pay.options.onStage = (text) => (stage.textContent = text);
         const paid = await pay.pay(id);
-        stage.innerHTML = `Paid<details><summary>Details</summary><p class="small" data-testid="paid-tx">${html(paid.transaction)}</p></details>`;
+        stage.textContent = "Sent. Waiting for the confirmation…";
+        const done = await pay.confirm(id);
+        stage.innerHTML = `${done ? "Paid" : "Sent. The confirmation is on its way."}<details><summary>Details</summary><p class="small" data-testid="paid-tx">${html(paid.transaction)}</p></details>`;
         stage.setAttribute("data-testid", "paid");
       } catch (error) {
         button.disabled = false;

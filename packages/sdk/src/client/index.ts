@@ -10,7 +10,7 @@ import type * as Spp from "spp-sdk";
 
 import { type Capabilities, capabilities } from "../network/capabilities.ts";
 import { tokenBalance, vaultPrice } from "../network/reads.ts";
-import { encodeSignedRequest, newRequest, type PaymentRequest, type Settlement, signRequest, valueOf, verifyRequest } from "../requests/index.ts";
+import { encodeSignedRequest, newRequest, type PaymentRequest, quoteProblem, type Settlement, signRequest, valueOf, verifyRequest } from "../requests/index.ts";
 import {
   disclosurePurpose,
   disclosureVkHash,
@@ -23,9 +23,13 @@ import {
 } from "../receipts/index.ts";
 import type { Statement } from "../revenue/index.ts";
 import { proveSession } from "../session.ts";
+import { type Announced, checkService, type NetworkDeployment, TESTNET } from "./deployment.ts";
+import { PrivatePayError } from "./errors.ts";
 import { type Journal, journalKey, landedPayment, memoryJournal, type PendingPayment } from "./resume.ts";
 import { relayedSigner, sppSigner, type Wallet } from "./wallet.ts";
 
+export * from "./deployment.ts";
+export * from "./errors.ts";
 export * from "./resume.ts";
 export * from "./wallet.ts";
 
@@ -43,6 +47,8 @@ export interface ConnectOptions {
   circuitsBaseUrl: string;
   /** 32 random bytes that encrypt the SPP SDK's local database; keep them with the wallet. */
   databaseKey: Uint8Array;
+  /** The contracts to settle in: the public testnet network by default. Pass your own for your own deployment. */
+  deployment?: NetworkDeployment;
   /** The pool's event archive; by default the one the service announces. */
   bootnodeUrl?: string;
   /** Progress for the screens: "Preparing your account" and the like. */
@@ -87,14 +93,13 @@ const randomHex = (bytes: number) => Array.from(crypto.getRandomValues(new Uint8
 const BN254 = 21888242871839275222246405745257275088548364400416034343698204186575808495617n;
 const fieldNonce = () => `0x${(BigInt(`0x${randomHex(32)}`) % BN254).toString(16).padStart(64, "0")}`;
 
-export class PrivatePayError extends Error {
-  readonly code: string;
-
-  constructor(code: string, message: string) {
-    super(message);
-    this.name = "PrivatePayError";
-    this.code = code;
-  }
+/** What the service announces, checked against the deployment the SDK knows. */
+async function announced(service: string, deployment: NetworkDeployment): Promise<Announced & { bootnode?: string | null; receipts?: { signer: string | null } }> {
+  const response = await fetch(new URL("/.well-known/privatepay.json", service));
+  if (!response.ok) throw new PrivatePayError("ServiceDown", `the service answered ${response.status}`);
+  const known = await response.json();
+  checkService(service, known, deployment);
+  return known;
 }
 
 export class PrivatePay {
@@ -102,6 +107,7 @@ export class PrivatePay {
   readonly settlement: Settlement;
   private readonly server: rpc.Server;
   private readonly registry: string;
+  private readonly deployment: NetworkDeployment;
   private readonly deployments: Spp.ContractConfigInput & { rpcUrl: string; networkPassphrase: string };
   private readonly circuits: unknown;
   private readonly receiptSigner: string | null;
@@ -109,26 +115,22 @@ export class PrivatePay {
   private client: Awaited<ReturnType<SppModule["Client"]["new"]>> | null = null;
   private account: Awaited<ReturnType<NonNullable<PrivatePay["client"]>["account"]>> | null = null;
 
-  private constructor(options: ConnectOptions, settlement: Settlement, deployment: { deployments: any; circuits: unknown }, receiptSigner: string | null) {
+  private constructor(options: ConnectOptions, deployment: NetworkDeployment, receiptSigner: string | null) {
     this.options = options;
-    this.settlement = settlement;
+    this.settlement = deployment.settlement;
     this.receiptSigner = receiptSigner;
-    this.deployments = deployment.deployments;
+    this.deployment = deployment;
+    this.deployments = deployment.contracts as unknown as PrivatePay["deployments"];
     this.circuits = deployment.circuits;
-    if (this.deployments.networkPassphrase !== Networks.TESTNET) throw new PrivatePayError("WrongNetwork", "the network service is not on testnet");
+    if (this.deployments.networkPassphrase !== Networks.TESTNET) throw new PrivatePayError("WrongNetwork", "this SDK runs on testnet only");
     this.server = new rpc.Server(this.deployments.rpcUrl);
     this.registry = this.deployments.public_key_registry;
   }
 
   static async connect(options: ConnectOptions): Promise<PrivatePay> {
-    const get = async (path: string) => {
-      const response = await fetch(new URL(path, options.service));
-      if (!response.ok) throw new PrivatePayError("ServiceDown", `${path} answered ${response.status}`);
-      return response.json();
-    };
-    const [known, deployment] = await Promise.all([get("/.well-known/privatepay.json"), get("/v1/deployment")]);
-    if (!known.profiles.includes("privatepay/1")) throw new PrivatePayError("UnknownProfile", "the service does not speak privatepay/1");
-    return new PrivatePay({ ...options, bootnodeUrl: options.bootnodeUrl ?? known.bootnode ?? undefined }, known.settlements[0], deployment, known.receipts?.signer ?? null);
+    const deployment = options.deployment ?? TESTNET;
+    const known = await announced(options.service, deployment);
+    return new PrivatePay({ ...options, bootnodeUrl: options.bootnodeUrl ?? known.bootnode ?? undefined }, deployment, known.receipts?.signer ?? null);
   }
 
   /**
@@ -136,19 +138,15 @@ export class PrivatePay {
    * against the key the service announces, and the selective one against the
    * pool, with the verifying key pinned in this SDK.
    */
-  static async verifyReceipt(options: { service: string; spp: SppModule; circuitsBaseUrl: string }, bundle: ReceiptBundle): Promise<ReceiptCheck> {
-    const get = async (path: string) => {
-      const response = await fetch(new URL(path, options.service));
-      if (!response.ok) throw new PrivatePayError("ServiceDown", `${path} answered ${response.status}`);
-      return response.json();
-    };
-    const [known, deployment] = await Promise.all([get("/.well-known/privatepay.json"), get("/v1/deployment")]);
+  static async verifyReceipt(options: { service: string; spp: SppModule; circuitsBaseUrl: string; deployment?: NetworkDeployment }, bundle: ReceiptBundle): Promise<ReceiptCheck> {
+    const deployment = options.deployment ?? TESTNET;
+    const known = await announced(options.service, deployment);
     let receipt: NetworkReceipt | null = null;
     let problem: string | null = null;
     try {
       if (!known.receipts?.signer) throw new PrivatePayError("NoReceiptKey", "this network does not sign receipts");
       receipt = verifyNetworkReceipt(bundle.network, known.receipts.signer);
-      if (!known.settlements.some((settlement: Settlement) => settlement.pool === receipt!.pool)) throw new PrivatePayError("WrongPool", "the receipt is for another pool");
+      if (receipt.pool !== deployment.settlement.pool) throw new PrivatePayError("WrongPool", "the receipt is for another pool");
     } catch (error) {
       receipt = null;
       problem = (error as Error).message;
@@ -158,10 +156,10 @@ export class PrivatePay {
     const mismatches = selectiveMismatches(bundle.selective, receipt);
     if (!vkHash) return { receipt, problem, selective: { proof: false, context: false, root: false, unspent: false, mismatches } };
     await options.spp.default();
-    const report = await options.spp.verifySelectiveDisclosure(deployment.deployments.rpcUrl, JSON.stringify(bundle.selective), vkHash, {
-      contractConfig: deployment.deployments,
+    const report = await options.spp.verifySelectiveDisclosure(deployment.contracts.rpcUrl, JSON.stringify(bundle.selective), vkHash, {
+      contractConfig: deployment.contracts as never,
       circuitsBaseUrl: options.circuitsBaseUrl,
-      circuitLock: deployment.circuits,
+      circuitLock: deployment.circuits as never,
     });
     return {
       receipt,
@@ -181,7 +179,7 @@ export class PrivatePay {
   /** Calls the service as the wallet's account, signing in when needed. */
   async call<T = any>(method: "GET" | "POST", path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
     if (!this.token || this.token.until < Date.now() + 60_000) {
-      const known = await (await fetch(new URL("/.well-known/privatepay.json", this.options.service))).json();
+      const known = await announced(this.options.service, this.deployment);
       const proof = await proveSession(this.address, known.service, (message) => this.options.wallet.signMessage(message));
       const session = await this.raw("POST", "/v1/sessions", proof);
       this.token = { value: session.token, until: Date.parse(session.expiresAt) };
@@ -311,9 +309,30 @@ export class PrivatePay {
       if (checked !== id) throw new PrivatePayError("WrongRequest", "the service sent another request");
       const payee = await capabilities(this.options.service, request.payee.account, { rpc: this.server, registry: this.registry });
       if (payee.state !== "admitted") throw new PrivatePayError("PayeeNotReady", "the payee cannot receive private payments");
+      if (view.status === "paid") this.journal.removeItem(journalKey(this.address, id));
       return { id, status: view.status, request: request as PaymentRequest };
     },
   };
+
+  /**
+   * Waits up to `seconds` for the network to confirm a payment made from here.
+   * A payment the auditor refused for landing after its quote is reported
+   * again with a new quote, and no money moves. True once the request is paid.
+   */
+  async confirm(id: string, seconds = 180): Promise<boolean> {
+    let retries = 0;
+    for (const until = Date.now() + seconds * 1000; Date.now() <= until; await new Promise((resolve) => setTimeout(resolve, 3000))) {
+      const { status } = await this.raw<{ status: string }>("GET", `/v1/requests/${id}`);
+      if (status === "paid") {
+        this.journal.removeItem(journalKey(this.address, id));
+        return true;
+      }
+      if (status === "paying") continue;
+      if (status !== "open" || !this.unfinished(id) || retries++ >= 2) return false;
+      if (!(await this.exclusive(id, () => this.resume(id)))) return false;
+    }
+    return false;
+  }
 
   /**
    * The member's usage statement for a period: its confirmed payments, its
@@ -428,14 +447,33 @@ export class PrivatePay {
     return this.options.journal ?? (typeof localStorage === "undefined" ? fallbackJournal : localStorage);
   }
 
-  /** Whether a payment of this request was sent from here and not yet reported: the next `pay` finishes it. */
-  sentNotReported(id: string): boolean {
+  /** Whether a payment of this request left from here and is not confirmed yet: the next `pay` finishes it without paying again. */
+  unfinished(id: string): boolean {
     return this.journal.getItem(journalKey(this.address, id)) !== null;
   }
 
   /**
-   * Finishes a payment a closed tab left behind: reports the transaction that
-   * paid, or forgets the attempt when nothing landed so paying again is safe.
+   * Reports a transfer that paid. When the reservation lapsed, or the auditor
+   * refused it for landing after its quote, it takes a new quote and reports
+   * the same transfer: no money moves again.
+   */
+  private async report(id: string, transaction: string, sent: Quote): Promise<Quote> {
+    try {
+      await this.call("POST", `/v1/requests/${id}/payment`, { transaction });
+      return sent;
+    } catch (error) {
+      if (!(error instanceof PrivatePayError && error.code === "NotReserved")) throw error;
+    }
+    const { quote } = await this.call<{ quote: Quote }>("POST", `/v1/requests/${id}/quote`, { member: this.options.member });
+    if (BigInt(quote.shares) > BigInt(sent.shares)) throw new PrivatePayError("PaymentShort", "the payment sent is now worth less than the request; ask who you paid to confirm it");
+    await this.call("POST", `/v1/requests/${id}/payment`, { transaction });
+    return quote;
+  }
+
+  /**
+   * Finishes a payment that left from here and is not confirmed: reports the
+   * transfer that paid, or forgets the attempt when nothing landed, so paying
+   * again is safe. Null when there is nothing to finish.
    */
   private async resume(id: string): Promise<{ transaction: string; topUp: bigint; quote: Quote } | null> {
     const key = journalKey(this.address, id);
@@ -443,24 +481,48 @@ export class PrivatePay {
     if (!saved) return null;
     const pending = JSON.parse(saved) as PendingPayment;
     this.stage("Checking the payment already sent");
-    const transaction = await landedPayment(pending, async (hash) => {
-      const { status } = await this.server.getTransaction(hash);
-      return status === rpc.Api.GetTransactionStatus.SUCCESS ? "success" : status === rpc.Api.GetTransactionStatus.FAILED ? "failed" : "missing";
+    const transaction = await landedPayment(pending, async (sent) => {
+      const result = await this.server.getTransaction(sent.hash);
+      if (result.status === rpc.Api.GetTransactionStatus.SUCCESS) return "success";
+      if (result.status === rpc.Api.GetTransactionStatus.FAILED) return "failed";
+      return sent.sentAt < result.oldestLedgerCloseTime ? "forgotten" : "missing";
     });
-    if (transaction) {
-      await this.call("POST", `/v1/requests/${id}/payment`, { transaction }, transaction);
-      this.stage("Paid");
+    if (!transaction) {
+      this.journal.removeItem(key);
+      return null;
     }
-    this.journal.removeItem(key);
-    return transaction ? { transaction, topUp: 0n, quote: pending.quote } : null;
+    const quote = await this.report(id, transaction, pending.quote);
+    this.stage("Paid");
+    return { transaction, topUp: 0n, quote };
+  }
+
+  /** Refuses a quote that asks for more shares than the amount is worth at the vault's own price. */
+  private async checkQuote(quote: Quote, amount: string): Promise<void> {
+    const problem = quoteProblem(quote, amount, await vaultPrice(this.server, Networks.TESTNET, this.settlement.asset));
+    if (problem) throw new PrivatePayError("BadQuote", problem);
+  }
+
+  /** One payment of a request at a time in this browser, across tabs. */
+  private exclusive<T>(id: string, run: () => Promise<T>): Promise<T> {
+    const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+    if (!locks) return run();
+    return locks.request(`privatepay:pay:${this.address}:${id}`, { ifAvailable: true }, async (lock): Promise<T> => {
+      if (!lock) throw new PrivatePayError("PaymentInProgress", "this payment is being made in another tab");
+      return run();
+    }) as Promise<T>;
   }
 
   /**
    * Pays a request: reserves it, tops up the protected balance when it is
    * short, then sends the shares privately through a relayer, so the payer's
-   * account does not appear on the transfer. Returns the transfer's hash.
+   * account does not appear on the transfer. Returns the transfer's hash. The
+   * payment is written down until the network confirms it: call `confirm`.
    */
-  async pay(id: string): Promise<{ transaction: string; topUp: bigint; quote: Quote }> {
+  pay(id: string): Promise<{ transaction: string; topUp: bigint; quote: Quote }> {
+    return this.exclusive(id, () => this.payOnce(id));
+  }
+
+  private async payOnce(id: string): Promise<{ transaction: string; topUp: bigint; quote: Quote }> {
     const opened = await this.requests.open(id);
     if (opened.status !== "open" && opened.status !== "paying") throw new PrivatePayError("NotPayable", `the request is ${opened.status}`);
     const resumed = await this.resume(id);
@@ -468,9 +530,13 @@ export class PrivatePay {
     this.stage("Checking the request");
     const asMember = { member: this.options.member };
     let { quote } = await this.call<{ quote: Quote }>("POST", `/v1/requests/${id}/quote`, asMember);
+    await this.checkQuote(quote, opened.request.amount);
     const topUp = await this.topUp(BigInt(quote.shares));
     // A fresh quote right before paying: it lasts two minutes.
-    if (topUp > 0n || Date.parse(quote.expiresAt) < Date.now() + 60_000) ({ quote } = await this.call<{ quote: Quote }>("POST", `/v1/requests/${id}/quote`, asMember));
+    if (topUp > 0n || Date.parse(quote.expiresAt) < Date.now() + 60_000) {
+      ({ quote } = await this.call<{ quote: Quote }>("POST", `/v1/requests/${id}/quote`, asMember));
+      await this.checkQuote(quote, opened.request.amount);
+    }
 
     this.stage("Paying");
     const { relayer } = await this.call<{ relayer: string }>("POST", "/v1/relay/lease", {});
@@ -493,12 +559,9 @@ export class PrivatePay {
       pending.expected = await pool.estimate(BigInt(quote.shares)).then((estimate) => estimate.txCount, () => null);
       const result = await pool.transfer(opened.request.payee.account, BigInt(quote.shares));
       const transaction = result.hashes.at(-1);
-      if (result.status !== "ok" || !transaction) {
-        this.journal.removeItem(key);
-        throw new PrivatePayError("PaymentFailed", result.message ?? `the transfer ended ${result.status}`);
-      }
-      await this.call("POST", `/v1/requests/${id}/payment`, { transaction }, transaction);
-      this.journal.removeItem(key);
+      // What was written down stays: the next try looks it up before paying again.
+      if (result.status !== "ok" || !transaction) throw new PrivatePayError("PaymentFailed", result.message ?? `the transfer ended ${result.status}`);
+      quote = await this.report(id, transaction, quote);
       this.stage("Paid");
       return { transaction, topUp, quote };
     } finally {

@@ -68,7 +68,12 @@ export function matcher(path: string): (pathname: string) => Record<string, stri
   const pattern = new RegExp(`^${path.replace(/[.]/g, "\\.").replace(/\{([a-zA-Z]+)\}/g, (_, name) => (names.push(name), "([^/]+)"))}$`);
   return (pathname) => {
     const match = pattern.exec(pathname);
-    return match ? Object.fromEntries(names.map((name, index) => [name, decodeURIComponent(match[index + 1])])) : null;
+    if (!match) return null;
+    try {
+      return Object.fromEntries(names.map((name, index) => [name, decodeURIComponent(match[index + 1])]));
+    } catch {
+      throw new HttpError(400, "BadPath", "the address is not valid");
+    }
   };
 }
 

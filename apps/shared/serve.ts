@@ -5,7 +5,7 @@
 //
 //   npm run build:apps && PORT=8080 node apps/shared/serve.ts
 import { createReadStream, statSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 
 import { ISOLATION, serveSpp } from "./spp-static.ts";
@@ -23,7 +23,22 @@ const TYPES: Record<string, string> = {
   ".wasm": "application/wasm",
 };
 
-createServer((request, response) => {
+// Scripts only from the app itself; the app talks to the network service, the
+// RPC and the event archive over HTTPS, and nobody can frame it.
+const CSP = [
+  "default-src 'none'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "worker-src 'self' blob:",
+  "connect-src 'self' https:",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+function serve(request: IncomingMessage, response: ServerResponse) {
   if (serveSpp(request, response)) return;
   const app = HOSTS[(request.headers.host ?? "").split(":")[0]] ?? APPS[0];
   const dir = join(ROOT, app, "dist");
@@ -40,8 +55,20 @@ createServer((request, response) => {
     "Content-Type": TYPES[extname(path)] ?? "application/octet-stream",
     "Content-Length": info.size,
     "Cache-Control": path.includes(`${sep}assets${sep}`) ? "public, max-age=31536000, immutable" : "no-cache",
+    "Content-Security-Policy": CSP,
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
   });
   createReadStream(path).pipe(response);
-}).listen(Number(process.env.PORT ?? 8080), () => console.log(`[apps] ${APPS.join(", ")} on ${process.env.PORT ?? 8080}`));
+}
+
+/** One request; an address that cannot be read gets a 400 and never ends the process. */
+export const server = createServer((request, response) => {
+  try {
+    serve(request, response);
+  } catch {
+    response.writeHead(400, ISOLATION).end();
+  }
+});
+if (process.argv[1] === import.meta.filename)
+  server.listen(Number(process.env.PORT ?? 8080), () => console.log(`[apps] ${APPS.join(", ")} on ${process.env.PORT ?? 8080}`));

@@ -24,6 +24,13 @@ describe("network service base", () => {
     expect(await service.call("GET", "/v1/health")).toEqual({ status: 200, body: { ok: true, network: "stellar:testnet" } });
   });
 
+  it("answers an address it cannot read with 400", async () => {
+    service = await startService({ routes: (parts) => requestRoutes(parts, { current: async () => ({ supply: 1n, funds: 1n, ledger: 1 }) }) });
+    const response = await fetch(`${service.url}/v1/requests/%E0%A4%A`);
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe("BadPath");
+  });
+
   it("signs in with a signed proof, once", async () => {
     service = await startService();
     const keypair = Keypair.random();

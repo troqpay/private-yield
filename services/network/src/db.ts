@@ -12,6 +12,9 @@ export interface Db {
 }
 
 export function pgDb(pool: pg.Pool): Db {
+  // A connection the database drops while idle is replaced on the next query;
+  // without a listener it would end the process.
+  pool.on("error", (error) => console.error(`[db] ${error.message}`));
   const over = (client: pg.Pool | pg.PoolClient): Db => ({
     query: async (sql, params) => (await client.query(sql, params)).rows,
     exec: async (sql) => {

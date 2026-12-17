@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { PrivatePayError } from "../packages/sdk/src/client/errors.ts";
 import { type Landing, landedPayment, memoryJournal, type PendingPayment } from "../packages/sdk/src/client/resume.ts";
 
 const quote = { amount: "250.0000000", shares: "2499699662", expiresAt: "2026-12-17T22:00:00Z" };
@@ -12,7 +13,7 @@ function chain(states: Record<string, Landing[]>) {
   const looks: string[] = [];
   return {
     looks,
-    look: async (hash: string) => {
+    look: async ({ hash }: { hash: string }) => {
       looks.push(hash);
       const queue = states[hash] ?? ["missing"];
       return queue.length > 1 ? queue.shift()! : queue[0];
@@ -60,6 +61,12 @@ describe("finishing a payment a closed tab left behind", () => {
     const { look, clock } = chain({});
     expect(await landedPayment({ quote, expected: 1, sent: [sent("a", 0)] }, look, clock)).toBeNull();
     expect(clock.now() / 1000).toBeGreaterThanOrEqual(at + 300);
+  });
+
+  it("refuses to pay again when the RPC no longer has the time the transfer was sent", async () => {
+    const forgotten = async () => "forgotten" as Landing;
+    await expect(landedPayment({ quote, expected: 1, sent: [sent("a")] }, forgotten)).rejects.toThrow(PrivatePayError);
+    await expect(landedPayment({ quote, expected: 1, sent: [sent("a")] }, forgotten)).rejects.toMatchObject({ code: "PaymentUnknown" });
   });
 
   it("the journal keeps the attempt until it is removed", () => {

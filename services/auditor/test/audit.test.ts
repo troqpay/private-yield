@@ -109,6 +109,36 @@ describe("the auditor", () => {
     expect(await status("r1")).toBe("paying");
   });
 
+  it("a refused transfer reported again does not hold back anyone's confirmation", async () => {
+    await start();
+    const network = source({ bad: { landed: { status: "failed" } }, t2: { outputs: [{ pk: PAYEE_KEY, amount: 100n, commitment: 9 }] } });
+    await reported("r1", "bad");
+    expect((await auditPending(service.db, network, at(T0)))[0]).toMatchObject({ verdict: "refused" });
+    // The same transfer reported for the same request again, and an honest payment behind it.
+    await service.db.query("UPDATE requests SET status = 'paying', payer = 'GPAYER', payment_tx = 'bad', reserved_until = $1, quote = $2 WHERE id = 'r1'", [
+      new Date(T0.getTime() + 600_000),
+      JSON.stringify({ shares: "100", expiresAt: new Date(T0.getTime() + 120_000).toISOString() }),
+    ]);
+    await reported("r2", "t2");
+    const verdicts = await auditPending(service.db, network, at(T0));
+    expect(verdicts.map((verdict) => [verdict.id, verdict.verdict])).toEqual([["r1", "refused"], ["r2", "paid"]]);
+    expect(await status("r2")).toBe("paid");
+  });
+
+  it("a payment it cannot read now waits, and the others go on", async () => {
+    await start();
+    const network = source({ t2: { outputs: [{ pk: PAYEE_KEY, amount: 100n, commitment: 9 }] } });
+    const broken: AuditSource = { ...network, transaction: async (hash) => (hash === "t1" ? Promise.reject(new Error("unreadable")) : network.transaction(hash)) };
+    await reported("r1", "t1");
+    await reported("r2", "t2");
+    const verdicts = await auditPending(service.db, broken, at(T0));
+    expect(verdicts).toEqual([
+      { id: "r1", transaction: "t1", verdict: "waiting", reason: "unreadable" },
+      { id: "r2", transaction: "t2", verdict: "paid", commitment: hex(9).slice(2) },
+    ]);
+    expect([await status("r1"), await status("r2")]).toEqual(["paying", "paid"]);
+  });
+
   it("leaves requests without a reported payment alone", async () => {
     await start();
     expect(await auditPending(service.db, source({}), at(T0))).toEqual([]);

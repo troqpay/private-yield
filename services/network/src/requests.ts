@@ -70,6 +70,7 @@ export function requestRoutes({ db, deployment, now }: AppParts, prices: Prices)
     link: encodeSignedRequest(row.signed),
     paidAt: row.paid_at?.toISOString() ?? null,
   });
+  const knownMember = (member: unknown) => deployment.members.members.some((known) => known.id === member);
   const admitted = async (account: string) =>
     (await db.query("SELECT 1 FROM accounts WHERE account = $1 AND status = 'admitted' AND blocked_at IS NULL", [account])).length === 1;
   /** Why a conditional change did not happen. */
@@ -95,6 +96,7 @@ export function requestRoutes({ db, deployment, now }: AppParts, prices: Prices)
       }
       const { id, request } = checked;
       ownAccount(ctx, request.payee.account);
+      if (!knownMember(request.member)) throw new HttpError(400, "UnknownMember", "member is not a member of this network");
       if (!(await admitted(request.payee.account))) throw new HttpError(409, "PayeeNotAdmitted", "activate the account before asking to be paid");
       const signed = body as SignedRequest;
       const inserted = await db.query(
@@ -133,7 +135,7 @@ export function requestRoutes({ db, deployment, now }: AppParts, prices: Prices)
       if (row.payee === ctx.account) throw new HttpError(409, "OwnRequest", "a request cannot be paid by its payee");
       // The member whose app pays, for the revenue split. Optional; an unknown one is refused.
       const { member = null } = ((await ctx.body().catch(() => ({}))) ?? {}) as { member?: unknown };
-      if (member !== null && !deployment.members.members.some((known) => known.id === member)) throw new HttpError(400, "UnknownMember", "member is not a member of this network");
+      if (member !== null && !knownMember(member)) throw new HttpError(400, "UnknownMember", "member is not a member of this network");
       if (!(await admitted(ctx.account))) throw new HttpError(409, "PayerNotAdmitted", "activate the account before paying");
       const status = statusOf(row, now());
       if (status !== "open" && !(status === "paying" && row.payer === ctx.account && !row.payment_tx)) throw refusal(row, ctx);
@@ -170,6 +172,9 @@ export function requestRoutes({ db, deployment, now }: AppParts, prices: Prices)
       const { transaction } = (await ctx.body()) as { transaction?: unknown };
       if (typeof transaction !== "string" || !TX.test(transaction)) throw new HttpError(400, "BadTransaction", "transaction is a 64-digit hex hash");
       if (row.payer === ctx.account && row.payment_tx === transaction) return { body: { id: row.id, status: statusOf(row, now()), transaction } };
+      // Only the payer the network relayed the transfer for can settle a request with it.
+      if (!(await db.query("SELECT 1 FROM relayed WHERE transaction = $1 AND account = $2", [transaction, ctx.account])).length)
+        throw new HttpError(409, "NotRelayed", "the network did not relay this transaction for this account");
       let reported;
       try {
         reported = await db.query(

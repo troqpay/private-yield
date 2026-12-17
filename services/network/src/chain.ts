@@ -63,21 +63,29 @@ export function stellarChain(deployment: Deployment, signAsAdmin: AdminSigner): 
     throw new Error(`transaction ${hash} not confirmed in 30 s`);
   }
 
+  async function insert(leaf: string): Promise<string> {
+    const operator = AllowlistOperator.open(deployment.rpcUrl, deployment.contracts, deployment.contracts.asp_membership);
+    const call = await operator.insertLeaf(leaf);
+    let transaction = TransactionBuilder.fromXDR(call.envelopeXdr, deployment.networkPassphrase) as Transaction;
+    // Without Soroban resources the envelope still needs a simulation.
+    if (transaction.toEnvelope().v1().tx().ext().switch() === 0) transaction = await server.prepareTransaction(transaction);
+    const signed = TransactionBuilder.fromXDR(await signAsAdmin(transaction.toXDR()), deployment.networkPassphrase);
+    const sent = await server.sendTransaction(signed);
+    if (sent.status === "ERROR") throw new Error(`allowlist insert refused: ${sent.errorResult?.result().switch().name ?? "unknown"}`);
+    await waitFor(sent.hash);
+    return sent.hash;
+  }
+  // One admission at a time: they share the admin's sequence number.
+  let last: Promise<unknown> = Promise.resolve();
+
   return {
     accountExists: (account) => accountExists(server, account),
     registeredKeysHash: (account) => registeredKeysHash(server, registry, account),
     leafOf: (noteKey, blinding) => AllowlistOperator.deriveUserLeaf(noteKey, blinding),
-    async admit(leaf) {
-      const operator = AllowlistOperator.open(deployment.rpcUrl, deployment.contracts, deployment.contracts.asp_membership);
-      const call = await operator.insertLeaf(leaf);
-      let transaction = TransactionBuilder.fromXDR(call.envelopeXdr, deployment.networkPassphrase) as Transaction;
-      // Without Soroban resources the envelope still needs a simulation.
-      if (transaction.toEnvelope().v1().tx().ext().switch() === 0) transaction = await server.prepareTransaction(transaction);
-      const signed = TransactionBuilder.fromXDR(await signAsAdmin(transaction.toXDR()), deployment.networkPassphrase);
-      const sent = await server.sendTransaction(signed);
-      if (sent.status === "ERROR") throw new Error(`allowlist insert refused: ${sent.errorResult?.result().switch().name ?? "unknown"}`);
-      await waitFor(sent.hash);
-      return sent.hash;
+    admit(leaf) {
+      const admission = last.then(() => insert(leaf));
+      last = admission.catch(() => {});
+      return admission;
     },
   };
 }

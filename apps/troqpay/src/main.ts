@@ -78,6 +78,7 @@ const follow = (pay: PrivatePay, target: Element) => {
 function showError(error: unknown) {
   console.error(error);
   const message = error instanceof PrivatePayError ? error.message : "Something went wrong. Try again.";
+  // nosemgrep: the message is escaped by html().
   app.insertAdjacentHTML("beforeend", `<p class="error" data-testid="error">${html(message)}</p>`);
 }
 
@@ -252,7 +253,7 @@ async function renderPay(id: string) {
         <div class="row"><span class="muted">Reference</span><span>${html(request.reference)}</span></div>
         <div class="row"><span class="muted">Valid until</span><span>${html(new Date(request.expiresAt).toLocaleString())}</span></div>
       </div>
-      <button id="pay" data-testid="pay" ${payable ? "" : "disabled"}>${payable ? (pay.sentNotReported(id) ? "Finish the payment" : `Pay ${html(trim(request.amount))} USDC`) : html(STATUS[now]?.[0] ?? now)}</button>
+      <button id="pay" data-testid="pay" ${payable ? "" : "disabled"}>${payable ? (pay.unfinished(id) ? "Finish the payment" : `Pay ${html(trim(request.amount))} USDC`) : html(STATUS[now]?.[0] ?? now)}</button>
       <div class="card" id="progress" hidden><p class="stage" data-testid="stage"></p></div>`;
     document.getElementById("pay")!.addEventListener("click", async (event) => {
       const button = event.target as HTMLButtonElement;
@@ -264,8 +265,7 @@ async function renderPay(id: string) {
       try {
         const paid = await pay.pay(id);
         stage.textContent = "Payment sent. Confirming…";
-        for (let attempt = 0; attempt < 60 && (await status(id)) !== "paid"; attempt++) await new Promise((resolve) => setTimeout(resolve, 3000));
-        const done = (await status(id)) === "paid";
+        const done = await pay.confirm(id);
         progress.innerHTML = `<p class="stage ${done ? "ok" : ""}" data-testid="paid">${done ? "Paid" : "Payment sent. The confirmation is on its way."}</p>
           <details><summary>Details</summary><p data-testid="paid-tx">${html(paid.transaction)}</p></details>`;
         button.hidden = true;

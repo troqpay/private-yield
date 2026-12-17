@@ -44,6 +44,7 @@ async function start(withSigner: ReceiptSigner | null = signer) {
   const id = (await service.call("POST", "/v1/requests", signed, payee.token)).body.id as string;
   const quote = (await service.call("POST", `/v1/requests/${id}/quote`, {}, payer.token)).body.quote;
   const transaction = hex();
+  await service.db.query("INSERT INTO relayed (transaction, account, relayed_at) VALUES ($1, $2, now())", [transaction, payer.account]);
   expect((await service.call("POST", `/v1/requests/${id}/payment`, { transaction }, payer.token)).status).toBe(202);
   /** What the auditor does once the view key shows the payee's note. */
   const confirm = async (commitment = hex()) => {

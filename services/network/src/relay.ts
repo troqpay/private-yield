@@ -3,6 +3,10 @@
 // thing only: a `transact` call on our pool that moves nothing in or out
 // (ext_amount 0), sent by the relayer itself, under a fee ceiling. Deposits and
 // withdrawals are the payer's own transactions.
+//
+// A relayer is only lent to an account with a request reserved to pay, for a
+// few transactions at a time, and what it signs can land for two minutes. Each
+// signed transfer is kept with its payer: that is the only one who can report it.
 import { Address, scValToBigInt, type Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 
 import type { AppParts } from "./app.ts";
@@ -12,6 +16,11 @@ import { HttpError, type Route } from "./http.ts";
 export const LEASE_SECONDS = 180;
 /** 2 XLM. The SPP SDK prepares a private transfer with about 0.65 XLM of maximum fee; it pays about 0.02. */
 export const MAX_FEE_STROOPS = 20_000_000;
+/** How long a signed transfer can still land. */
+export const RELAYED_SECONDS = 120;
+/** Transfers signed for one account in RELAY_WINDOW_SECONDS. A payment made of many small notes takes several. */
+export const MAX_RELAYED = 20;
+export const RELAY_WINDOW_SECONDS = 600;
 
 export interface Relayer {
   address: string;
@@ -50,14 +59,26 @@ export function relayRefusal(envelope: string, relayer: string, pool: string, ne
   return null;
 }
 
+/** The same transaction, unsigned, that can land until `maxTime` (Unix seconds) and has no other precondition. */
+export function boundUntil(envelope: string, maxTime: number): string {
+  const parsed = xdr.TransactionEnvelope.fromXDR(envelope, "base64");
+  const bounds = new xdr.TimeBounds({ minTime: xdr.Uint64.fromString("0"), maxTime: xdr.Uint64.fromString(String(maxTime)) });
+  parsed.v1().tx().cond(xdr.Preconditions.precondTime(bounds));
+  parsed.v1().signatures([]);
+  return parsed.toXDR("base64");
+}
+
 export function relayRoutes({ db, deployment, now }: AppParts, relayers: Relayer[]): Route[] {
   const byAddress = new Map(relayers.map((relayer) => [relayer.address, relayer]));
+  const isPaying = async (account: string) =>
+    (await db.query("SELECT 1 FROM requests WHERE payer = $1 AND status = 'paying' AND payment_tx IS NULL AND reserved_until > $2 LIMIT 1", [account, now()])).length === 1;
 
   const lease: Route = {
     method: "POST",
     path: "/v1/relay/lease",
     auth: true,
     handle: async (ctx) => {
+      if (!(await isPaying(ctx.account))) throw new HttpError(409, "NotReserved", "ask for a quote first: a relayer is for paying a request");
       const at = now();
       const until = new Date(at.getTime() + LEASE_SECONDS * 1000);
       // Keep the relayer this account already holds, or take a free one.
@@ -96,7 +117,16 @@ export function relayRoutes({ db, deployment, now }: AppParts, relayers: Relayer
       if (!relayer || !held?.length) throw new HttpError(409, "NoLease", "ask for a relayer first");
       const refusal = relayRefusal(transaction, relayer.address, deployment.settlement.pool, deployment.networkPassphrase);
       if (refusal) throw new HttpError(422, "NotRelayed", refusal);
-      return { body: { transaction: await relayer.sign(transaction) } };
+      const at = now();
+      const [{ signed }] = await db.query<{ signed: number }>("SELECT count(*)::int AS signed FROM relayed WHERE account = $1 AND relayed_at > $2", [
+        ctx.account,
+        new Date(at.getTime() - RELAY_WINDOW_SECONDS * 1000),
+      ]);
+      if (signed >= MAX_RELAYED) throw new HttpError(429, "RateLimited", "too many transfers from this account; try again in a few minutes");
+      const envelope = await relayer.sign(boundUntil(transaction, Math.floor(at.getTime() / 1000) + RELAYED_SECONDS));
+      const hash = TransactionBuilder.fromXDR(envelope, deployment.networkPassphrase).hash().toString("hex");
+      await db.query("INSERT INTO relayed (transaction, account, relayed_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING", [hash, ctx.account, at]);
+      return { body: { transaction: envelope } };
     },
   };
 

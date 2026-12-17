@@ -46,15 +46,19 @@ export async function recordBalances(db: Db, source: AuditSource): Promise<numbe
   const owners = new Map(accounts.map((account) => [key(viewKeyOrder(account.note_key)), account.member ?? UNATTRIBUTED]));
   const [{ last }] = await db.query<{ last: number | null }>("SELECT max(ledger) AS last FROM member_balances");
   const fresh = memberBalances(await source.transacts(), owners).filter((sample) => last === null || sample.ledger > last);
-  const times = new Map<number, Date>();
-  for (const sample of fresh) {
-    if (!times.has(sample.ledger)) times.set(sample.ledger, await source.closedAt(sample.ledger));
-    await db.query("INSERT INTO member_balances (ledger, closed_at, member, shares) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING", [
-      sample.ledger,
-      times.get(sample.ledger),
-      sample.member,
-      sample.shares.toString(),
-    ]);
+  const ledgers = [...new Set(fresh.map((sample) => sample.ledger))];
+  for (const ledger of ledgers) {
+    const closedAt = await source.closedAt(ledger);
+    // A ledger's samples go in together: the next reading starts after the last ledger recorded.
+    await db.transaction(async (tx) => {
+      for (const sample of fresh.filter((candidate) => candidate.ledger === ledger))
+        await tx.query("INSERT INTO member_balances (ledger, closed_at, member, shares) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING", [
+          ledger,
+          closedAt,
+          sample.member,
+          sample.shares.toString(),
+        ]);
+    });
   }
   return fresh.length;
 }
