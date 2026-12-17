@@ -2,6 +2,13 @@
 
 **Private B2B payments on Stellar, with protected balances represented by yield-vault shares.**
 
+> **December 2026.** This repository continues as the PrivatePay Network, a
+> Stellar Community Fund Instaward sprint on Stellar Testnet. The new testnet
+> deployment is in [Testnet deployment v2](#testnet-deployment-v2). The rest of
+> this page describes the HackMeridian 2026 submission, kept as judged at the
+> tag [`hackmeridian-2026`](https://github.com/troqpay/private-yield/tree/hackmeridian-2026).
+> The hosted demo from the event has ended.
+
 When a company pays a supplier with a public-chain stablecoin, competitors can
 observe counterparties, amounts and frequency. Stellar Private Payments (SPP)
 can hide payment details, but idle shielded balances do not earn. Private Yield
@@ -47,52 +54,58 @@ TroqPay application and API remain proprietary. This repository is the public,
 reproducible core and evaluator harness: rules, signer, sponsor checks, receipt
 verification, deployment manifests, tests and a browser smoke test.
 
-- [Hosted TroqPay testnet product](https://troqpay-app-stellar-testnet.up.railway.app/)
-- [Walletless receipt verifier](https://troqpay-app-stellar-testnet.up.railway.app/privatepay/verify)
-  · [verify a real receipt now](https://troqpay-app-stellar-testnet.up.railway.app/privatepay/verify#r=eyJ2ZXJzaW9uIjoxLCJjaXJjdWl0Ijp7Im5hbWUiOiJzZWxlY3RpdmVEaXNjbG9zdXJlXzEiLCJsZXZlbHMiOjIwLCJuTm90ZXMiOjEsInZrSGFzaCI6IjB4NmZjMTFlMjgxYTc0OTYzOTc2MmRmNzIwNDUwYmUxMTgyMDUxYzkzZDgzZTZjZmYzNjI0ODg5NjUwOGQ4NWVlMiJ9LCJjb250ZXh0Ijp7Im5ldHdvcmsiOiJ0ZXN0bmV0IiwicG9vbEFkZHJlc3MiOiJDQlZWQTdMSjZQSjJDRzQ3UkE0SkxLRVJIVVZPNTZBQUlUNERMVEJMRFdaVkFCTTNHVzI2N0EyNCIsImF1dGhvcml0eUxhYmVsIjoiVHJvcVBheSBDb21wbGlhbmNlIChkZW1vKSIsImF1dGhvcml0eUlkZW50aXR5UGF5bG9hZEhleCI6IjB4NDJlMDEyN2U3ZWEwMjgwOTk5NzRkOTU5ZjA1ZDcxMmEiLCJwdXJwb3NlIjoiYjJiLXBheW1lbnQtZXZpZGVuY2UiLCJjb250ZXh0Tm9uY2UiOiIweDExNjZmYWMxODA4MDFhYjMxZDhiZTZhYzUwNDRmMjcwY2RhMjBmMzdlZGFlNDc1MTg1ODg4NzlmMmI4OTMwMjYifSwicHVibGljSW5wdXRzIjp7InJvb3RzIjpbIjB4MjUxOTRkZDhkNTNiY2ZkZGJiZWZmZDNmMzE0MTNkZDczYTg0NTk1YjJlMzAwYjgzMGM1NjY4MDM1MGI5ZmVjOSJdLCJub3RlQ29tbWl0bWVudHMiOlsiMHgyMWNkODQ3YzAyMTZlYjdiNzMwYjg1NTkyMDJmNjRjYjRjOWFmZGYxZmYzYWU5ZmQ1Mjc0ZGM5NzA3YzY5MWM1Il0sImV4dENvbnRleHRIYXNoIjoiMHgxMWZiYTQ2MDk3NjA2NGNkZWFiYWMwMjg0MGUyNDNkZWYwNTk0NDdlNDhmOTk2Y2M3NzI0ZmFkOTMzNDdmZGZiIiwibnVsbGlmaWVycyI6WyIweDIzMGNkODc4NDI5NTQ5MjVkZDVmMjU2OWE2YTViMGVlMDRkNWJhN2FiNDEwYTVjZDJkMzAyYjhlMDQ3N2NiZTUiXSwiYW1vdW50cyI6WyI0MDAwMDAwMCJdfSwicHJvb2ZDb21wcmVzc2VkSGV4IjoiMHg1MGU0ZTk2OGM5ODU5MDEzNmU0NGJjOTdmMjFmYjI0ZDRkMTMwNjljOWE5M2YyOTlkOGQyYzBkMWJjNTEwOWFmMzNkMzlhMDRhNWQwNjVjNzI1MTk3NjM3ZmUxM2I2YzgzOTQwNDA5ZDdlY2Y1ZTZhNWU4NmM1YTgxM2U1YTkyYzA5ZjEwMzJjNzQxYmQ5MzU4YmRhNmNhMzg5NDUxZWMzYzAyOGVhYmRjM2JkMjY5NTI3Y2U3NzYwYjBlYWFlOTc3YmRjYjZlNzE4NTM4Zjk2MzBhMjRhNTdmMjlmMDc2NmIyYzhmNjA0Yjc1MDBiNTc1Njk2MTQ4NTYzNjFjNzA3IiwiaXNzdWVkQXQiOiIyMDI2LTEwLTIzVDE3OjA0OjIzWiJ9)
-  (a 4-share private payment on the Private Yield pool; the receipt JSON is in
-  [docs/receipt-example.json](docs/receipt-example.json))
+- [A real selective-disclosure receipt](docs/receipt-example.json) from the
+  event: a 4-share private payment on the Private Yield pool
 - [Latest private payment on Stellar Expert](https://stellar.expert/explorer/testnet/tx/88363ba321522aabbfe380e03c170e4d20d9e8e5c1e215385a8cf710cd5b6bd1)
 - Built for HackMeridian 2026, Scale path
 
-## Judge quick start
+The hosted product and its walletless receipt verifier ran during the event and
+have since been taken down.
 
-Requirements: Node.js 22.18+ and Chrome or Microsoft Edge.
+## Quick start
+
+Requirements: Node.js 22.18+.
 
 ```bash
 git clone https://github.com/troqpay/private-yield.git
 cd private-yield
 npm ci
 npm run check
-npm start
 ```
 
-`npm start` builds and serves the evaluator page at `http://localhost:8080`.
-In a second terminal, run the browser smoke test:
+`npm run check` runs the unit tests, the type check and the build. The October
+browser smoke tests (`npm run smoke` and `npm run smoke:transactional`) no
+longer run: they read the event's pools through public Stellar RPC, which keeps
+7 days of events, and those pools had no event archive of their own. The v2
+deployment has kept its own archive since the day it was deployed.
+
+## Testnet deployment v2
+
+Deployed on 17 December 2026 with new testnet accounts, one role each:
+
+| Part | Contract |
+|---|---|
+| DeFindex vault over Blend test USDC, investing through the Blend strategy | [`CCJYJ2W6…H47B`](https://stellar.expert/explorer/testnet/contract/CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B) |
+| SPP pool holding the vault shares, with allowlist, blocklist and a traceable view key | [`CDOZ5P34…SLAQ`](https://stellar.expert/explorer/testnet/contract/CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ) |
+
+The SPP contracts are built from the tag `cli-v0.5.0` with no code change.
+[`build.json`](deployments/testnet/v2/build.json) records the commit, the
+compiler image and the hash of each contract, and
+[`deployments.json`](deployments/testnet/v2/deployments.json) is the
+configuration the SPP CLI and SDK read. The first cycle ran the same day: a
+deposit of vault shares, a private payment signed by a relayer, an audit with
+the view key, a withdrawal and a redemption. The private payment is
+[`fe588286…`](https://stellar.expert/explorer/testnet/tx/fe588286f382168239c648ccd937b1b4d434f84b07602377704b17226c7c8f5c).
+
+Read-only checks that need no keys:
 
 ```bash
-npm run smoke -- --url http://127.0.0.1:8080/
+node scripts/testnet/extend.ts --check --min-days 30   # every contract stays alive
+node scripts/testnet/balances.ts                       # test accounts, vault and pool
 ```
 
-Expected result: `stage: "ready"`, a non-empty public feed and no console
-errors. This path needs no wallet, API key, operator key or environment file.
-Without operator keys the server intentionally serves the evaluator pages only;
-transactional operator endpoints return `503` and are not part of this check.
-
-For a self-contained testnet transaction using disposable in-memory accounts:
-
-```bash
-npm run smoke:transactional
-```
-
-That command uses Friendbot to fund two ephemeral testnet accounts, registers
-their privacy keys, deposits 5 test XLM, transfers 2 privately, creates a
-selective-disclosure receipt and verifies its four checks. Secret keys stay in
-the Node process and are never printed or written to the repository.
-
-Set `PLAYWRIGHT_CHANNEL=chrome` or
-`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chromium` when automatic browser
-detection is not suitable.
+The scripts that create the deployment (`accounts.ts`, `vault.ts` and `spp.ts`)
+sign with local Stellar CLI identities, whose keys never enter this repository.
 
 ## Product flow
 
@@ -145,6 +158,8 @@ events and ledger-entry reads. It does not depend on Horizon.
 | `src/demo/` | Public evaluator UI and disposable-company flow |
 | `src/config/` | Public testnet contract manifests and pinned circuit metadata |
 | `scripts/` | Deployment, fee measurement and browser smoke tests |
+| `scripts/testnet/` | Create, extend and read the v2 deployment; browser check with the SPP SDK |
+| `deployments/testnet/v2/` | The v2 deployment: contracts, roles, build hashes, circuit lock and transactions |
 | `tests/` | Unit and service tests for the public core |
 | `docs/` | Architecture, privacy model, evidence and roadmap |
 
@@ -184,7 +199,7 @@ and validated the resulting code and testnet transactions.
 ## Security notes
 
 - **No secret is in this repository or its history.** Contract IDs, authority
-  public keys, hashes and the hosted demo URL are public testnet evidence.
+  public keys and hashes are public testnet evidence.
 - **The demo view key is not the TroqPay view key.** The open demo runs on its
   own pools, allowlist and viewing key. Publishing the demo key reveals demo
   pool activity only, never the TroqPay pools.
@@ -203,8 +218,9 @@ and validated the resulting code and testnet transactions.
 - **Testnet only.** All assets and accounts are test assets.
 - **Not audited.** SPP is a preview protocol without a trusted-setup ceremony;
   this vault configuration is also unaudited.
-- **Yield is simulated.** Test USDC is sent to the vault; there is no live
-  investment strategy behind the demo yield.
+- **Yield is not real.** In the October demo, test USDC was sent to the vault
+  and no strategy invested it. The v2 vault invests through the Blend strategy
+  on testnet, so its returns are test returns.
 - **KYB approval is simulated only in the demo.** It must use real provider and
   compliance decisions before production.
 - **Entries and exits are public.** The pool hides payment details, but a small

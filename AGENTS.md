@@ -23,6 +23,8 @@ Rules for any coding agent working in this repository.
 | `src/` | Pages and smoke-test hooks |
 | `src/config/` | Testnet manifests and the circuit lock |
 | `scripts/` | Deploy scripts and `smoke.mjs` |
+| `scripts/testnet/` | Create, extend and read the v2 testnet deployment |
+| `deployments/testnet/v2/` | Versioned configuration of the v2 deployment; public IDs and hashes only |
 | `tests/` | Unit tests |
 | `docs/` | Architecture, privacy model, Private Yield, evidence, roadmap |
 
