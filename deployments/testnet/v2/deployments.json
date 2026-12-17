@@ -1,0 +1,41 @@
+{
+  "network": "testnet",
+  "kdf_domain": "PrivatePay Testnet",
+  "deployer": "GBDO3FNNUWA7Y5DIVVI5LNJZZZECT2AKISZR5D3FP2BE5AIFZUEGPT4E",
+  "admin": "GBDO3FNNUWA7Y5DIVVI5LNJZZZECT2AKISZR5D3FP2BE5AIFZUEGPT4E",
+  "asp_membership": "CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+  "added_asp_memberships": [],
+  "asp_non_membership": "CDRJJF3HI5QTMWBUANG47KH3EEHEUBAMXWXWX7WXLOJKFSJ2FJMQBQ7L",
+  "asp_membership_wasm_hash": "c582843b25055eacb01a140c4117b8a8e0762fec46d3040667ce19cb687972f9",
+  "asp_non_membership_wasm_hash": "ca91d1c13658cfabed29e38b7997f65ff4348c1043cb0e3795359e2e72760d7b",
+  "verifiers": {
+    "AB_gvk_T": "CBEDR3CF5YBDCCPJM77JXFZW5GFXOSXXT4QKIPCTWB7SMLTNL2ZSGNRJ"
+  },
+  "public_key_registry": "CDHGWRAWOVUKMYOA3T6P4ZAHNWVIYD7F677Z4UXIHEVYHGTH7WHMDCVX",
+  "public_key_registry_verifier": "CAQGU2D5JJWWWCVZALZ4OMQYLSALQOCXJRD5ER6HVY37AWBDTDDFX4KW",
+  "public_key_registry_verifier_wasm_hash": "cd7de50521822d13d89a9ca4e8ab24b79b034b40a43d22159239cb840e1d50f0",
+  "pools": [
+    {
+      "poolContractId": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+      "tokenContractId": "CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B",
+      "deploymentLedger": 6299411,
+      "enabled": true,
+      "policyFlags": [
+        "allowlist",
+        "blocklist"
+      ],
+      "asset": {
+        "kind": "contract",
+        "contractId": "CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B",
+        "symbol": "pyUSDC"
+      },
+      "gvkMode": "traceable",
+      "gvkAuthorityPubKey": {
+        "x": "0x0a5355a7c60f36833efd8a04432366bd02f5c01424593fece3647e1974eec207",
+        "y": "0x21d0e489dcc059cbe4fc8850824a037266794d938dd8028cda1d35ff2651891a"
+      }
+    }
+  ],
+  "rpcUrl": "https://soroban-testnet.stellar.org/",
+  "networkPassphrase": "Test SDF Network ; September 2015"
+}

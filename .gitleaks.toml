@@ -6,7 +6,7 @@ useDefault = true
 [[allowlists]]
 description = "Public contract IDs and circuit artifact hashes in the manifests"
 condition = "AND"
-paths = ['''src/config/[^/]+\.json''']
+paths = ['''src/config/[^/]+\.json''', '''deployments/testnet/[^/]+/[^/]+\.json''']
 regexTarget = "line"
 regexes = ['''"(tokenContractId|proving_key\.bin)"''']
 

@@ -1,0 +1,40 @@
+{
+  "spp": {
+    "repository": "NethermindEth/stellar-private-payments",
+    "tag": "cli-v0.5.0",
+    "commit": "95f1e4590b3ef0bec5d836d2f51d2b47b42e290e"
+  },
+  "image": "docker.io/stellar/stellar-cli:28.0.0-rust1.97.1-slim-trixie-amd64@sha256:14fe8ca0eb76de7eeaedc977c6d68cb1e5ea2d7ab2e7dc3c43b5389247aed2d0",
+  "source": {
+    "file": "contracts-source.tar.gz",
+    "sha256": "7665ca228f1471369c5601fa826c65136dcc1634224cb9e1ce5bc11bf6aadafa",
+    "uri": null
+  },
+  "contracts": {
+    "asp_membership.wasm": {
+      "sha256": "c582843b25055eacb01a140c4117b8a8e0762fec46d3040667ce19cb687972f9",
+      "contractId": "CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ"
+    },
+    "asp_non_membership.wasm": {
+      "sha256": "ca91d1c13658cfabed29e38b7997f65ff4348c1043cb0e3795359e2e72760d7b",
+      "contractId": "CDRJJF3HI5QTMWBUANG47KH3EEHEUBAMXWXWX7WXLOJKFSJ2FJMQBQ7L"
+    },
+    "circom_groth16_verifier_testnet_AB_gvk_T.wasm": {
+      "sha256": "ec2b8331103bdc085da5023a2f9fbd35b72025eb27038ce1c60084c7688ea24a",
+      "contractId": "CBEDR3CF5YBDCCPJM77JXFZW5GFXOSXXT4QKIPCTWB7SMLTNL2ZSGNRJ"
+    },
+    "circom_groth16_verifier_testnet_keyOwnership.wasm": {
+      "sha256": "cd7de50521822d13d89a9ca4e8ab24b79b034b40a43d22159239cb840e1d50f0",
+      "contractId": "CAQGU2D5JJWWWCVZALZ4OMQYLSALQOCXJRD5ER6HVY37AWBDTDDFX4KW"
+    },
+    "public_key_registry.wasm": {
+      "sha256": "dd9a7da6ee2ddaf54cb4ced6be22deeb45f48bf1bfa2132f6310f4fe8e20984a",
+      "contractId": "CDHGWRAWOVUKMYOA3T6P4ZAHNWVIYD7F677Z4UXIHEVYHGTH7WHMDCVX"
+    },
+    "pool_gvk.wasm": {
+      "sha256": "d35c05dd39a405d4423b0574eb8ee06da638f2917ad32f6914f1517372fcc5a6",
+      "contractId": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ"
+    }
+  },
+  "check": "scripts/build-contracts.sh --rebuild <release dir>, in the SPP checkout at the tag"
+}

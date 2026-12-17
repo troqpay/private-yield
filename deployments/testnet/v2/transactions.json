@@ -1,0 +1,257 @@
+[
+  {
+    "step": "trustline pp-admin",
+    "hash": "428a3bc90f517a39d8a1d300c4445b66ffc45f7c40704c660c6944c864a5d794",
+    "at": "2026-12-17T15:09:26.499Z"
+  },
+  {
+    "step": "buy usdc pp-admin",
+    "hash": "ac16798c4a2e46951d8df6bba84197ad72fea6c7780d7ec77f17ee4ec41a43b6",
+    "at": "2026-12-17T15:12:51.174Z"
+  },
+  {
+    "step": "trustline pp-fees",
+    "hash": "33dca797a78568e9fc1fb014953902d114235c8dfe57e8bf4f4bc3cf1f92c90e",
+    "at": "2026-12-17T15:13:07.565Z"
+  },
+  {
+    "step": "trustline pp-treasury",
+    "hash": "690ac23ed4c5d3e3a78f53321942e83679b4a8d7c3dd3e67893f5af063feabc2",
+    "at": "2026-12-17T15:13:16.989Z"
+  },
+  {
+    "step": "buy usdc pp-treasury",
+    "hash": "c2b7e1044a21902356b578644805bbb051385a1dc27f5ec946f7e45576618490",
+    "at": "2026-12-17T15:13:20.400Z"
+  },
+  {
+    "step": "trustline pp-test-a",
+    "hash": "e4a2f2cca5c54a6badb9e956e05cb07e5d267ba06016d7feea753fcf3f4b42e7",
+    "at": "2026-12-17T15:13:56.753Z"
+  },
+  {
+    "step": "usdc from treasury pp-test-a",
+    "hash": "56a1e10d9d029e0016da456dd2e2c1c482d831328c06dc0152736a67db8674df",
+    "at": "2026-12-17T15:14:32.549Z"
+  },
+  {
+    "step": "trustline pp-test-b",
+    "hash": "86673ee6b0738f6e6eb4ef67e4bed943b98353df0bc6220c5ba148732695f381",
+    "at": "2026-12-17T15:14:41.449Z"
+  },
+  {
+    "step": "create vault",
+    "hash": "879bb93dbfe8d1b5f408eb1dd0375104ef921c1350b1025698ea8c18da2247d0",
+    "at": "2026-12-17T15:15:46.872Z"
+  },
+  {
+    "step": "first deposit",
+    "hash": "3be711293caa19baa65a90b1470bf0a6baba9819d611e3a68065f13c0ad63fc3",
+    "at": "2026-12-17T15:15:55.815Z"
+  },
+  {
+    "step": "invest idle",
+    "hash": "2b7dda3ab833c554c5cb88e8391d72e200966bfb4424d5abf5ced0cc2f4f22bb",
+    "at": "2026-12-17T15:16:00.236Z"
+  },
+  {
+    "step": "deploy aspMembership",
+    "hash": "f46f2b40e64c3b595fa3319e908d342fc4e63c062a6f78ffb87d3db9ee40afba",
+    "at": "2026-12-17T15:17:51.666Z"
+  },
+  {
+    "step": "deploy aspMembership",
+    "hash": "0712917019b92646bb5df257a031d46f2c8db1ef1a3de5e2a66d2526cac2ea8d",
+    "at": "2026-12-17T15:17:51.666Z"
+  },
+  {
+    "step": "deploy aspNonMembership",
+    "hash": "e4bb039b65cbd46331907389fb0ace516c656276b15478127d118506f30cd5c3",
+    "at": "2026-12-17T15:18:02.353Z"
+  },
+  {
+    "step": "deploy aspNonMembership",
+    "hash": "25057458694f69b0d030164ec0705f73491cfb6a72c3258ea03eadb9c55a0f42",
+    "at": "2026-12-17T15:18:02.353Z"
+  },
+  {
+    "step": "deploy poolVerifier",
+    "hash": "ffc6d1c6c26fc4c29f03f06619936219c281f99c7b8225d6c3ff12ccf1991c7d",
+    "at": "2026-12-17T15:18:10.167Z"
+  },
+  {
+    "step": "deploy poolVerifier",
+    "hash": "472602b7cc7a2c5017f9fb8234f04a412349921badb91cfecbab6b8d54cd1505",
+    "at": "2026-12-17T15:18:10.167Z"
+  },
+  {
+    "step": "deploy registryVerifier",
+    "hash": "17184982756ed0b645bb6796f9ae4b8e353fe102b01bb2612832224252c54506",
+    "at": "2026-12-17T15:18:21.004Z"
+  },
+  {
+    "step": "deploy registryVerifier",
+    "hash": "64f4a6e99b9ffd0925842780d3b12f6c37a1dd79c34fb8d1680722f63d4e637c",
+    "at": "2026-12-17T15:18:21.004Z"
+  },
+  {
+    "step": "deploy registry",
+    "hash": "2baf94013973c4076f19f70657d84a57fb8b2e10510e1ee27a9059c8a4132789",
+    "at": "2026-12-17T15:18:31.843Z"
+  },
+  {
+    "step": "deploy registry",
+    "hash": "b5629c8396e51af108135cdc5760b9bf3240a532f91e39754b2d1c0c703b4696",
+    "at": "2026-12-17T15:18:31.843Z"
+  },
+  {
+    "step": "deploy pool",
+    "hash": "9cf0b0e91032730201a5590284c7fabc20d4f80eeb5d6880970aa2acb0c9c49a",
+    "at": "2026-12-17T15:18:40.336Z"
+  },
+  {
+    "step": "deploy pool",
+    "hash": "058a0855bec6cd505c11d6b3c239fce265486d06318cfb721c36c3d975ffdfb3",
+    "at": "2026-12-17T15:18:40.336Z"
+  },
+  {
+    "step": "extend CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+    "hash": "7d274d0c7cc51a21299993246a611848cfb0da42d5e8f099eb2945991c91099c",
+    "at": "2026-12-17T15:19:51.164Z"
+  },
+  {
+    "step": "extend CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ entries",
+    "hash": "f4dd251a468334b78efd2b5dc107463333e559721014e56ac46d38070e0c5278",
+    "at": "2026-12-17T15:19:55.312Z"
+  },
+  {
+    "step": "extend code c582843b25055eacb01a140c4117b8a8e0762fec46d3040667ce19cb687972f9",
+    "hash": "ebeba3f4760b2276b41906de50de16666d1a0c76c0ebaa0dd4442f9e250120ec",
+    "at": "2026-12-17T15:20:02.111Z"
+  },
+  {
+    "step": "extend CDRJJF3HI5QTMWBUANG47KH3EEHEUBAMXWXWX7WXLOJKFSJ2FJMQBQ7L",
+    "hash": "53b73392581f9614ce2b86b76abfdb7ee35a3ada63995e542f27798e59803700",
+    "at": "2026-12-17T15:20:06.327Z"
+  },
+  {
+    "step": "extend CDRJJF3HI5QTMWBUANG47KH3EEHEUBAMXWXWX7WXLOJKFSJ2FJMQBQ7L entries",
+    "hash": "d96a8505b7d18abd3ecb708aadddbedf18eaa9c3461b396de341a82c6b5ee0d6",
+    "at": "2026-12-17T15:20:10.277Z"
+  },
+  {
+    "step": "extend code ca91d1c13658cfabed29e38b7997f65ff4348c1043cb0e3795359e2e72760d7b",
+    "hash": "b704e37fadfa23a1cd56f2b8d075420ac848f6edae943faa5fbd502ffc638bf9",
+    "at": "2026-12-17T15:20:16.940Z"
+  },
+  {
+    "step": "extend CDHGWRAWOVUKMYOA3T6P4ZAHNWVIYD7F677Z4UXIHEVYHGTH7WHMDCVX",
+    "hash": "1a28e45c1b63def01eac811eaab6025837317c7a922d03f66cbc0496c194a5ef",
+    "at": "2026-12-17T15:20:21.003Z"
+  },
+  {
+    "step": "extend CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ",
+    "hash": "3fe3b62f903fce658652cd03af7480fe4b3f0cfdb7768049fb21bcc140888a3d",
+    "at": "2026-12-17T15:20:46.766Z"
+  },
+  {
+    "step": "extend CAS7NPED43VOIA6PETPOISDHN2K4RHEZHQPYJ7IH3W6YGBCB6ITTQZUZ entries",
+    "hash": "e34453636a3427b8edef403f1bdad7d9000a7d1cbfb23dc6d56bdc85b44043f1",
+    "at": "2026-12-17T15:20:50.860Z"
+  },
+  {
+    "step": "extend code c582843b25055eacb01a140c4117b8a8e0762fec46d3040667ce19cb687972f9",
+    "hash": "f7aa731afac1efe9d47d23865d6abec833b6c98987df1169a8f9a416b2395e40",
+    "at": "2026-12-17T15:20:57.476Z"
+  },
+  {
+    "step": "extend CDRJJF3HI5QTMWBUANG47KH3EEHEUBAMXWXWX7WXLOJKFSJ2FJMQBQ7L",
+    "hash": "4b237f7a701a508368c83271f25b8164e43c9e33b5644c80e5b405868d988104",
+    "at": "2026-12-17T15:21:00.064Z"
+  },
+  {
+    "step": "extend CDRJJF3HI5QTMWBUANG47KH3EEHEUBAMXWXWX7WXLOJKFSJ2FJMQBQ7L entries",
+    "hash": "bfbd0a9ed2eb15043beec767c06392c483c027e6a18159d24e770cbda117ca41",
+    "at": "2026-12-17T15:21:06.827Z"
+  },
+  {
+    "step": "extend code ca91d1c13658cfabed29e38b7997f65ff4348c1043cb0e3795359e2e72760d7b",
+    "hash": "053a606728b6c53be4373c27535a1bcac3ecfd84e271ae508f34e55b1ce3719f",
+    "at": "2026-12-17T15:21:10.855Z"
+  },
+  {
+    "step": "extend CDHGWRAWOVUKMYOA3T6P4ZAHNWVIYD7F677Z4UXIHEVYHGTH7WHMDCVX",
+    "hash": "4db59357446272e27027519c0d0f2b6710c920d0328bbdefdea4782aa48a0c1c",
+    "at": "2026-12-17T15:21:17.650Z"
+  },
+  {
+    "step": "extend code dd9a7da6ee2ddaf54cb4ced6be22deeb45f48bf1bfa2132f6310f4fe8e20984a",
+    "hash": "66f2388356f7ae14b2aedaf13a8e2be7f9458be6b4165c171910d6ddabc995db",
+    "at": "2026-12-17T15:21:20.207Z"
+  },
+  {
+    "step": "extend CAQGU2D5JJWWWCVZALZ4OMQYLSALQOCXJRD5ER6HVY37AWBDTDDFX4KW",
+    "hash": "137aa1370e00153929e62102d09f83bb9cc6b9aa1ea6e66794d197408d2e95c8",
+    "at": "2026-12-17T15:21:27.057Z"
+  },
+  {
+    "step": "extend code cd7de50521822d13d89a9ca4e8ab24b79b034b40a43d22159239cb840e1d50f0",
+    "hash": "39278e31b0c8b0963f88ff37bf2c92dbf749a04a2e5200d08927f68a86da583d",
+    "at": "2026-12-17T15:21:31.167Z"
+  },
+  {
+    "step": "extend CBEDR3CF5YBDCCPJM77JXFZW5GFXOSXXT4QKIPCTWB7SMLTNL2ZSGNRJ",
+    "hash": "4f1e5002b7269633046da5b73d6a24dadcd3fbfcf6b29886befc4b01cdff1bfc",
+    "at": "2026-12-17T15:21:35.373Z"
+  },
+  {
+    "step": "extend code ec2b8331103bdc085da5023a2f9fbd35b72025eb27038ce1c60084c7688ea24a",
+    "hash": "110f3984c0e464e82c2247172d2f3ab201e0f62e413f133c1b4ce5a8cc7d681b",
+    "at": "2026-12-17T15:21:42.472Z"
+  },
+  {
+    "step": "extend CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
+    "hash": "765cf99033d8b9e23f399abb47b56462b7082d9c878fd63ab6157ef9a5975975",
+    "at": "2026-12-17T15:21:46.768Z"
+  },
+  {
+    "step": "extend CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ entries",
+    "hash": "4ae4eca27917c6f102169addd6427b70697284e4fb571a11fe87c7b3206ece24",
+    "at": "2026-12-17T15:21:51.079Z"
+  },
+  {
+    "step": "extend code d35c05dd39a405d4423b0574eb8ee06da638f2917ad32f6914f1517372fcc5a6",
+    "hash": "82f0e916ffd0ef3d274875776e9879fb3e8a923f027575d44936927bdaea112f",
+    "at": "2026-12-17T15:21:55.351Z"
+  },
+  {
+    "step": "extend code d35c05dd39a405d4423b0574eb8ee06da638f2917ad32f6914f1517372fcc5a6",
+    "hash": "5e4e21a182042616f267a7f5a5156d3282dce5c29e1483a1c0c70014e13fef26",
+    "at": "2026-12-17T15:21:55.351Z"
+  },
+  {
+    "step": "extend CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B",
+    "hash": "5ca214910f7a925546fc12f01f66384047d7bc44593b57fbda7dc58d5fd8dd6d",
+    "at": "2026-12-17T15:22:02.518Z"
+  },
+  {
+    "step": "extend code f345228dca59c6605789620e9ec62ff4847a0927c33dac7581a955fe746016be",
+    "hash": "93a4c8ddadfa739fa3fe9404ffcad5cf4d7ffa8363bf30baf148d5644cae8f5d",
+    "at": "2026-12-17T15:22:06.730Z"
+  },
+  {
+    "step": "extend code f345228dca59c6605789620e9ec62ff4847a0927c33dac7581a955fe746016be",
+    "hash": "f5a647917a8694041db5291ed1e44fe7a97f67bf029190befb90c98ed372f63f",
+    "at": "2026-12-17T15:22:06.730Z"
+  },
+  {
+    "step": "extend CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+    "hash": "10b14c48ad84e34a0d08bce49de57145b7406c37dfcf293ef5d8f56b2cb0d605",
+    "at": "2026-12-17T15:22:11.072Z"
+  },
+  {
+    "step": "extend code 0b1f49e25e7863f06acbf5d18caf82c9ad4140a46521e209221a08aa8940a6a1",
+    "hash": "849328984d13c058768b5a3c8caf957b7ea1ac2834a188e3ff96a6f4a8fb10da",
+    "at": "2026-12-17T15:22:15.278Z"
+  }
+]

@@ -24,6 +24,10 @@
     "src",
     "server",
     "tests",
+    "scripts/testnet",
     "vite.config.ts"
+  ],
+  "exclude": [
+    "scripts/testnet/browser-check"
   ]
 }

@@ -5,3 +5,5 @@ dist/
 vendor/
 sdk-check-spp/
 smoke-results/
+# Progress of an interrupted deployment run; deployments.json is the record.
+deployments/testnet/*/deploy-state.json

@@ -1,0 +1,85 @@
+{
+  "usdc": {
+    "code": "USDC",
+    "issuer": "GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",
+    "contractId": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"
+  },
+  "accounts": {
+    "pp-admin": {
+      "address": "GBDO3FNNUWA7Y5DIVVI5LNJZZZECT2AKISZR5D3FP2BE5AIFZUEGPT4E",
+      "role": "Pool admin; vault manager, rebalance manager and emergency manager"
+    },
+    "pp-asp": {
+      "address": "GC7JHEWWBNUSULXIVNUDFEIZSNDH4RGMPE3KDIJSUIU7E3BE2O7IS2ET",
+      "role": "Admin of the allowlist and the blocklist"
+    },
+    "pp-fees": {
+      "address": "GDHEDRTK7XMCX3ME6EOF7J5BKUWLNZEVAQJCNNABJS7SWA33XFUHS36F",
+      "role": "Receives the vault fee and the pool fee"
+    },
+    "pp-treasury": {
+      "address": "GDX7AT7W7YXJTTHIRN7D5ABNJ6KV3MSUHFRBKQ4WVCSS6IORZVH5S4GZ",
+      "role": "Test USDC for the demo companies and the test accounts"
+    },
+    "pp-sponsor": {
+      "address": "GDTDW2YYRXXVQUZJFWVIKMU6ZFB4OVS2BAO65JRO6Q6ARHUGJOUFWIQG",
+      "role": "Pays network fees"
+    },
+    "pp-relayer-1": {
+      "address": "GBNUZE573P6KVXG7MNMEJPFXF4NM6H76WKF2TBNLZR77CAHCTHDL3ZWK",
+      "role": "Submits private payments"
+    },
+    "pp-relayer-2": {
+      "address": "GCV67XKBCO6YO4WPOR3N7H555L6OFQSFAAG3MNOCD34EX5T7TEZIWAGR",
+      "role": "Submits private payments"
+    },
+    "pp-relayer-3": {
+      "address": "GAHGQMKF4CJAH3KOPEI2QBOG63NMHPR25HF6EVHNQQQKFHNBYOI5YMJJ",
+      "role": "Submits private payments"
+    },
+    "pp-attest": {
+      "address": "GD75DXIOEJSIKEIDS2PCBMVNDZ6GKL6CDM6TDZFIV5DFKCOMAMZPZFSE",
+      "role": "Signs the network receipt"
+    },
+    "pp-test-a": {
+      "address": "GALVYTG2SCWYLCZNACO47MSV72JDPAGKAYABJYXF7UDQXWHY3YCQW7H4",
+      "role": "Pays in the short cycle and the tests"
+    },
+    "pp-test-b": {
+      "address": "GDOXN2HUTRU25Y77UYJMJAA2Q7CSK3SWVM4KLFFFT36QKXVBGSLI3K3M",
+      "role": "Receives in the short cycle and the tests"
+    }
+  },
+  "viewKey": {
+    "x": "0x0a5355a7c60f36833efd8a04432366bd02f5c01424593fece3647e1974eec207",
+    "y": "0x21d0e489dcc059cbe4fc8850824a037266794d938dd8028cda1d35ff2651891a"
+  },
+  "defindex": {
+    "factory": "CDSCWE4GLNBYYTES2OCYDFQA2LLY4RBIAX6ZI32VSUXD7GO6HRPO4A32",
+    "strategy": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+    "strategyName": "USDC Blend Strategy",
+    "soroswapRouter": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+    "blendPool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
+  },
+  "vault": {
+    "address": "CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B",
+    "wasmHash": "f345228dca59c6605789620e9ec62ff4847a0927c33dac7581a955fe746016be",
+    "name": "DeFindex-Vault-Private Yield",
+    "symbol": "pyUSDC",
+    "decimals": 7,
+    "asset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+    "strategy": "CALLOM5I7XLQPPOPQMYAHUWW4N7O3JKT42KQ4ASEEVBXDJQNJOALFSUY",
+    "vaultFeeBps": 2000,
+    "defindexFeeBps": 2000,
+    "upgradable": false,
+    "roles": {
+      "emergencyManager": "GBDO3FNNUWA7Y5DIVVI5LNJZZZECT2AKISZR5D3FP2BE5AIFZUEGPT4E",
+      "feeReceiver": "GDHEDRTK7XMCX3ME6EOF7J5BKUWLNZEVAQJCNNABJS7SWA33XFUHS36F",
+      "manager": "GBDO3FNNUWA7Y5DIVVI5LNJZZZECT2AKISZR5D3FP2BE5AIFZUEGPT4E",
+      "rebalanceManager": "GBDO3FNNUWA7Y5DIVVI5LNJZZZECT2AKISZR5D3FP2BE5AIFZUEGPT4E"
+    },
+    "firstDeposit": "1000000000",
+    "lockedShares": "1000",
+    "adminShares": "999999000"
+  }
+}
