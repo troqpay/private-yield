@@ -114,9 +114,31 @@ export function createApp(options: AppOptions) {
       const { route, params } = found;
       const account = route.auth ? await accountOf(request) : "";
       if (route.auth && route.method === "POST" && !perAccount.take(account)) throw new HttpError(429, "RateLimited", "too many changes from this account");
-      const ctx: Context = { request, params, peer, account, body: () => readJson(request) };
+      let parsed: Promise<unknown> | undefined;
+      const ctx: Context = { request, params, peer, account, body: () => (parsed ??= readJson(request)) };
+      // A change sent again with the same Idempotency-Key gets the first answer.
+      const key = route.auth && route.method === "POST" ? request.headers["idempotency-key"] : undefined;
+      const routeName = `${route.method} ${pathname}`;
+      if (typeof key === "string") {
+        if (!/^[A-Za-z0-9_-]{8,64}$/.test(key)) throw new HttpError(400, "BadIdempotencyKey", "Idempotency-Key is 8 to 64 letters, digits, - or _");
+        const [saved] = await db.query<{ route: string; status: number; response: unknown }>(
+          "SELECT route, status, response FROM idempotency WHERE account = $1 AND key = $2",
+          [account, key],
+        );
+        if (saved && saved.route !== routeName) throw new HttpError(422, "IdempotencyKeyReused", "this key was used for another change");
+        if (saved) return send(response, saved.status, saved.response);
+      }
       const result = await route.handle(ctx);
-      send(response, result.status ?? 200, result.body);
+      const status = result.status ?? 200;
+      if (typeof key === "string" && status < 300)
+        await db.query("INSERT INTO idempotency (account, key, route, status, response) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING", [
+          account,
+          key,
+          routeName,
+          status,
+          JSON.stringify(result.body),
+        ]);
+      send(response, status, result.body);
     } catch (error) {
       if (error instanceof HttpError) send(response, error.status, { error: error.code, message: error.message });
       else {
