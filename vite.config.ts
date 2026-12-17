@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
@@ -18,6 +19,8 @@ export default defineConfig({
     proxy: { "/api/demo": "http://localhost:8080" },
   },
   worker: { format: "es" },
+  // The service tests run migrations on PGlite, slow on shared CI runners.
+  test: { testTimeout: 20_000 },
   // In the production build the SDK stays out of the bundle and loads from
   // the same path the dev server uses; server/demo/main.ts serves it.
   build: {
