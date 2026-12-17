@@ -1,0 +1,9 @@
+{
+  "about": "Accounts outside network.json that hold vault shares. Apps on the network open accounts of their own; one that keeps shares outside the pool is listed here so the reconciliation counts it.",
+  "accounts": {
+    "reference-payer-1": {
+      "address": "GCJ2HMHVAMA7SHKOK63IPXIKKDQ245U4WH24SS3IUR3HIVAAPIJXR2B7",
+      "role": "Payer opened by the reference client on 2026-12-17 during the first pay runs. Its USDC went into the vault, the pool refused its deposit before the SDK took the pool fee into account, so its shares stayed in its wallet. Its key lived in a throwaway browser profile."
+    }
+  }
+}

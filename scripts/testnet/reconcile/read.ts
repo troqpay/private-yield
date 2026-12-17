@@ -37,6 +37,8 @@ export interface Deployments {
 
 export const network = readJson<Network | null>("network.json", null) ?? fail("run scripts/testnet/accounts.ts and vault.ts first");
 export const deployments = readJson<Deployments | null>("deployments.json", null) ?? fail("run scripts/testnet/spp.ts first");
+/** Accounts the apps opened that hold vault shares outside the pool. */
+const appHolders = readJson<{ accounts: Record<string, { address: string }> }>("holders.json", { accounts: {} });
 export const vaultId = network.vault.address;
 export const strategyId = network.vault.strategy;
 export const assetId = network.usdc.contractId;
@@ -96,7 +98,7 @@ async function readOnce() {
     ledgers.push(info.latestLedger);
     return info;
   };
-  const accounts = Object.entries(network.accounts);
+  const accounts = [...Object.entries(network.accounts), ...Object.entries(appHolders.accounts)];
   const [strategyInstance, poolInstance, allowlistInstance, stored, totalSupply, managed, reports, assetBalance, lockedShares, poolShares, vaultBalance, positions, reserve, walletShares, usdc] =
     await Promise.all([
       instanceAt(strategyId),

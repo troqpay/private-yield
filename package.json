@@ -22,7 +22,8 @@
     "start": "npm run build && node server/demo/main.ts",
     "network": "node services/network/src/main.ts",
     "build:apps": "vite build --config apps/reference-client/vite.config.ts --logLevel warn",
-    "reference-client": "vite --config apps/reference-client/vite.config.ts"
+    "reference-client": "vite --config apps/reference-client/vite.config.ts",
+    "auditor": "node services/auditor/src/main.ts"
   },
   "dependencies": {
     "@stellar/freighter-api": "6.0.1",
