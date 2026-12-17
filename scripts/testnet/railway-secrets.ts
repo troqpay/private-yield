@@ -1,6 +1,7 @@
 // Puts the hosted network's testnet secrets into its Railway services, from
 // the local Stellar CLI identities and keys directory, without printing them:
-//   network: ASP_ADMIN_SECRET (pp-asp) and RELAYER_SECRETS (pp-relayer-1..3)
+//   network: ASP_ADMIN_SECRET (pp-asp), RELAYER_SECRETS (pp-relayer-1..3) and
+//            RECEIPT_SIGNER_SECRET (the receipt key, made here the first time)
 //   auditor: GVK_PRIVATE_KEY_JSON (the view key)
 //
 //   node scripts/testnet/railway-secrets.ts <project id> <environment id> <network service id> <auditor service id>
@@ -11,7 +12,7 @@
 // network.json before it goes anywhere. Uses the Railway CLI's login. Prints
 // variable names and public addresses only.
 import { createHmac, pbkdf2Sync } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -46,9 +47,18 @@ function identity(name: string): Keypair {
   return keypair;
 }
 
+/** The key that signs the network's receipts. It holds no funds, so a random key in the keys directory does. */
+function receiptKey(): Keypair {
+  const file = join(KEYS_DIR, "receipt-signer.secret");
+  if (!existsSync(file)) writeFileSync(file, `${Keypair.random().secret()}\n`, { mode: 0o600, flag: "wx" });
+  return Keypair.fromSecret(readFileSync(file, "utf8").trim());
+}
+
 const asp = identity("pp-asp");
 const relayers = ["pp-relayer-1", "pp-relayer-2", "pp-relayer-3"].map(identity);
+const receipts = receiptKey();
 console.log(`pp-asp ${asp.publicKey()}; relayers ${relayers.map((keypair) => keypair.publicKey().slice(0, 8)).join(", ")}: match network.json`);
+console.log(`receipt key ${receipts.publicKey()}`);
 if (check) process.exit(0);
 
 const config = JSON.parse(readFileSync(join(homedir(), ".railway", "config.json"), "utf8"));
@@ -73,5 +83,9 @@ async function upsert(service: string, label: string, variables: Record<string, 
 const viewKey = readFileSync(join(KEYS_DIR, "gvk-private.json"), "utf8").trim();
 if (!JSON.parse(viewKey).privateKey) fail("gvk-private.json has no privateKey");
 
-await upsert(networkService, "network", { ASP_ADMIN_SECRET: asp.secret(), RELAYER_SECRETS: relayers.map((keypair) => keypair.secret()).join(",") });
+await upsert(networkService, "network", {
+  ASP_ADMIN_SECRET: asp.secret(),
+  RELAYER_SECRETS: relayers.map((keypair) => keypair.secret()).join(","),
+  RECEIPT_SIGNER_SECRET: receipts.secret(),
+});
 await upsert(auditorService, "auditor", { GVK_PRIVATE_KEY_JSON: viewKey });

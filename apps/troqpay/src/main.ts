@@ -3,7 +3,7 @@
 // SDK package; the screens speak of money, never of how it moves.
 import { Keypair } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
-import { keypairWallet, PrivatePay, PrivatePayError } from "@troqpay/privatepay";
+import { keypairWallet, PrivatePay, PrivatePayError, type ReceiptBundle, readReceiptLink } from "@troqpay/privatepay";
 
 import "./style.css";
 
@@ -136,14 +136,33 @@ async function renderHome() {
   const drawLinks = async () => {
     const rows = await Promise.all(
       load()!.requests.map(async (item) => {
-        const [label, tone] = STATUS[await status(item.id)] ?? ["", ""];
+        const now = await status(item.id);
+        const [label, tone] = STATUS[now] ?? ["", ""];
         return `<li><div><strong>${html(trim(item.amount))} USDC</strong> · ${html(item.reference)} <span class="badge ${tone}">${html(label)}</span></div>
-          <div class="link"><input readonly value="${html(item.link)}" data-testid="link"><button type="button" class="quiet" data-copy="${html(item.link)}">Copy</button></div></li>`;
+          <div class="link"><input readonly value="${html(item.link)}" data-testid="link"><button type="button" class="quiet" data-copy="${html(item.link)}">Copy</button></div>
+          ${now === "paid" ? `<div class="receipt"><button type="button" class="quiet" data-receipt="${item.id}" data-testid="receipt">Share proof of payment</button></div>` : ""}</li>`;
       }),
     );
     links.innerHTML = rows.length ? `<div class="card"><h2>Payment links</h2><ul>${rows.join("")}</ul></div>` : "";
     links.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((button) =>
       button.addEventListener("click", () => void navigator.clipboard.writeText(button.dataset.copy!).then(() => (button.textContent = "Copied"))),
+    );
+    links.querySelectorAll<HTMLButtonElement>("[data-receipt]").forEach((button) =>
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        button.textContent = "Preparing the proof…";
+        try {
+          const { link } = await pay.receipts.share(button.dataset.receipt!, `${location.origin}/`);
+          button.parentElement!.innerHTML = `<p class="muted small">Anyone with this link can check the payment. It shows only this payment.</p>
+            <div class="link"><input readonly value="${html(link)}" data-testid="receipt-link"><button type="button" class="quiet" data-copy-receipt>Copy</button></div>`;
+          const copy = links.querySelector<HTMLButtonElement>("[data-copy-receipt]")!;
+          copy.addEventListener("click", () => void navigator.clipboard.writeText(link).then(() => (copy.textContent = "Copied")));
+        } catch (error) {
+          button.disabled = false;
+          button.textContent = "Share proof of payment";
+          showError(error);
+        }
+      }),
     );
   };
   void drawLinks();
@@ -222,8 +241,41 @@ async function renderPay(id: string) {
   }
 }
 
-/** Payment links open #/pay/<id>; everything else is home. */
+/** Checks a proof of payment with no account. */
+async function renderVerify(bundle: ReceiptBundle) {
+  app.innerHTML = `<h1>Proof of payment</h1><div class="card"><p class="muted" data-testid="verify-stage">Checking…</p></div>`;
+  try {
+    const spp = await import(/* @vite-ignore */ `${location.origin}/spp/js/index.js`);
+    const check = await PrivatePay.verifyReceipt({ service: SERVICE, spp, circuitsBaseUrl: `${location.origin}/spp/dist/circuits/` }, bundle);
+    const { receipt, selective } = check;
+    if (!receipt) {
+      app.innerHTML = `<h1>Proof of payment</h1><div class="card"><p class="stage" data-testid="verify-result">This proof is not valid</p><p class="muted small">It was changed or was not issued by the network.</p></div>`;
+      return;
+    }
+    const proved = !!selective && selective.proof && selective.context && selective.root && selective.mismatches.length === 0;
+    const failed = !!selective && (!selective.proof || !selective.context || selective.mismatches.length > 0);
+    app.innerHTML = `
+      <h1>Proof of payment</h1>
+      <div class="card">
+        <p class="muted">Amount</p>
+        <p class="amount" data-testid="verify-amount">${html(trim(receipt.amount))} USDC</p>
+        <div class="row"><span class="muted">Paid to</span><strong data-testid="verify-payee">${html(receipt.payeeName)}</strong></div>
+        <div class="row"><span class="muted">Reference</span><span>${html(receipt.reference)}</span></div>
+        <div class="row"><span class="muted">Date</span><span>${html(new Date(receipt.paidAt).toLocaleString())}</span></div>
+        <p class="stage ${failed ? "" : "ok"}" data-testid="verify-result">${failed ? "This proof is not valid" : "Payment confirmed"}</p>
+        <div class="row"><span class="muted">Confirmed by the network</span><span data-testid="verify-network">Yes</span></div>
+        <div class="row"><span class="muted">Confirmed by the receiver</span><span data-testid="verify-selective">${proved ? "Yes" : failed ? "No" : "Not available"}</span></div>
+        <details><summary>Verification details</summary><p class="small">Request ${html(receipt.request)}</p><p class="small">Transaction ${html(receipt.transaction)}</p></details>
+      </div>`;
+  } catch (error) {
+    showError(error);
+  }
+}
+
+/** Proof links open #/verify/<proof>, payment links #/pay/<id>; everything else is home. */
 async function route() {
+  const receipts = readReceiptLink(location.hash);
+  if (receipts) return renderVerify(receipts);
   const saved = load();
   if (!saved) return renderCreate();
   if (!saved.ready) return renderActivate();

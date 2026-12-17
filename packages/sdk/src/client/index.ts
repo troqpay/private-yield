@@ -11,6 +11,16 @@ import type * as Spp from "spp-sdk";
 import { type Capabilities, capabilities } from "../network/capabilities.ts";
 import { tokenBalance, vaultPrice } from "../network/reads.ts";
 import { encodeSignedRequest, newRequest, type PaymentRequest, type Settlement, signRequest, valueOf, verifyRequest } from "../requests/index.ts";
+import {
+  disclosurePurpose,
+  disclosureVkHash,
+  type NetworkReceipt,
+  type ReceiptBundle,
+  receiptLink,
+  type SignedReceipt,
+  selectiveMismatches,
+  verifyNetworkReceipt,
+} from "../receipts/index.ts";
 import { proveSession } from "../session.ts";
 import { relayedSigner, sppSigner, type Wallet } from "./wallet.ts";
 
@@ -45,6 +55,31 @@ export interface Quote {
   expiresAt: string;
 }
 
+/** What a verifier learns from a receipt link, with no account. */
+export interface ReceiptCheck {
+  /** The network receipt, when the network's key signed it as it stands. */
+  receipt: NetworkReceipt | null;
+  /** Why the network receipt does not hold, when it does not. */
+  problem: string | null;
+  selective: null | {
+    /** The proof checks against the pinned verifying key. */
+    proof: boolean;
+    /** The authority, purpose and nonce are the ones the proof committed to. */
+    context: boolean;
+    /** The proof's tree root is still among the pool's recent roots. */
+    root: boolean;
+    /** The note has not been spent since; a later payment from it is normal. */
+    unspent: boolean;
+    /** What does not match the network receipt: pool, request, note or amount. */
+    mismatches: string[];
+  };
+}
+
+const randomHex = (bytes: number) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (value) => value.toString(16).padStart(2, "0")).join("");
+// A BN254 field element as 0x and 64 hex digits, as the SPP reference app makes its nonces.
+const BN254 = 21888242871839275222246405745257275088548364400416034343698204186575808495617n;
+const fieldNonce = () => `0x${(BigInt(`0x${randomHex(32)}`) % BN254).toString(16).padStart(64, "0")}`;
+
 export class PrivatePayError extends Error {
   readonly code: string;
 
@@ -62,13 +97,15 @@ export class PrivatePay {
   private readonly registry: string;
   private readonly deployments: Spp.ContractConfigInput & { rpcUrl: string; networkPassphrase: string };
   private readonly circuits: unknown;
+  private readonly receiptSigner: string | null;
   private token: { value: string; until: number } | null = null;
   private client: Awaited<ReturnType<SppModule["Client"]["new"]>> | null = null;
   private account: Awaited<ReturnType<NonNullable<PrivatePay["client"]>["account"]>> | null = null;
 
-  private constructor(options: ConnectOptions, settlement: Settlement, deployment: { deployments: any; circuits: unknown }) {
+  private constructor(options: ConnectOptions, settlement: Settlement, deployment: { deployments: any; circuits: unknown }, receiptSigner: string | null) {
     this.options = options;
     this.settlement = settlement;
+    this.receiptSigner = receiptSigner;
     this.deployments = deployment.deployments;
     this.circuits = deployment.circuits;
     if (this.deployments.networkPassphrase !== Networks.TESTNET) throw new PrivatePayError("WrongNetwork", "the network service is not on testnet");
@@ -84,7 +121,46 @@ export class PrivatePay {
     };
     const [known, deployment] = await Promise.all([get("/.well-known/privatepay.json"), get("/v1/deployment")]);
     if (!known.profiles.includes("privatepay/1")) throw new PrivatePayError("UnknownProfile", "the service does not speak privatepay/1");
-    return new PrivatePay({ ...options, bootnodeUrl: options.bootnodeUrl ?? known.bootnode ?? undefined }, known.settlements[0], deployment);
+    return new PrivatePay({ ...options, bootnodeUrl: options.bootnodeUrl ?? known.bootnode ?? undefined }, known.settlements[0], deployment, known.receipts?.signer ?? null);
+  }
+
+  /**
+   * Checks a receipt link's receipts with no account: the network receipt
+   * against the key the service announces, and the selective one against the
+   * pool, with the verifying key pinned in this SDK.
+   */
+  static async verifyReceipt(options: { service: string; spp: SppModule; circuitsBaseUrl: string }, bundle: ReceiptBundle): Promise<ReceiptCheck> {
+    const get = async (path: string) => {
+      const response = await fetch(new URL(path, options.service));
+      if (!response.ok) throw new PrivatePayError("ServiceDown", `${path} answered ${response.status}`);
+      return response.json();
+    };
+    const [known, deployment] = await Promise.all([get("/.well-known/privatepay.json"), get("/v1/deployment")]);
+    let receipt: NetworkReceipt | null = null;
+    let problem: string | null = null;
+    try {
+      if (!known.receipts?.signer) throw new PrivatePayError("NoReceiptKey", "this network does not sign receipts");
+      receipt = verifyNetworkReceipt(bundle.network, known.receipts.signer);
+      if (!known.settlements.some((settlement: Settlement) => settlement.pool === receipt!.pool)) throw new PrivatePayError("WrongPool", "the receipt is for another pool");
+    } catch (error) {
+      receipt = null;
+      problem = (error as Error).message;
+    }
+    if (!receipt || bundle.selective === undefined) return { receipt, problem, selective: null };
+    const vkHash = disclosureVkHash(bundle.selective);
+    const mismatches = selectiveMismatches(bundle.selective, receipt);
+    if (!vkHash) return { receipt, problem, selective: { proof: false, context: false, root: false, unspent: false, mismatches } };
+    await options.spp.default();
+    const report = await options.spp.verifySelectiveDisclosure(deployment.deployments.rpcUrl, JSON.stringify(bundle.selective), vkHash, {
+      contractConfig: deployment.deployments,
+      circuitsBaseUrl: options.circuitsBaseUrl,
+      circuitLock: deployment.circuits,
+    });
+    return {
+      receipt,
+      problem,
+      selective: { proof: report.proofVerified, context: report.contextVerified, root: report.knownRootStatus, unspent: report.nullifiersUnspent, mismatches },
+    };
   }
 
   get address() {
@@ -225,6 +301,35 @@ export class PrivatePay {
       const payee = await capabilities(this.options.service, request.payee.account, { rpc: this.server, registry: this.registry });
       if (payee.state !== "admitted") throw new PrivatePayError("PayeeNotReady", "the payee cannot receive private payments");
       return { id, status: view.status, request: request as PaymentRequest };
+    },
+  };
+
+  readonly receipts = {
+    /** The network's signed receipt of a paid request; only its payee and payer get it. */
+    network: async (id: string): Promise<SignedReceipt> => {
+      const signed = await this.call<SignedReceipt>("GET", `/v1/requests/${id}/receipt`);
+      if (!this.receiptSigner) throw new PrivatePayError("NoReceiptKey", "this network does not sign receipts");
+      verifyNetworkReceipt(signed, this.receiptSigner);
+      if (signed.receipt.request !== id) throw new PrivatePayError("WrongReceipt", "the service sent the receipt of another request");
+      return signed;
+    },
+
+    /**
+     * For the payee: the network receipt plus a selective proof that the note
+     * which paid the request is its own and what it holds, and a link that
+     * carries both to a verifier with no account.
+     */
+    share: async (id: string, verifyUrl: string): Promise<ReceiptBundle & { link: string }> => {
+      const network = await this.receipts.network(id);
+      if (network.receipt.payee !== this.address) throw new PrivatePayError("NotThePayee", "only the payee can prove what it received");
+      const pool = await this.pool();
+      const note = (await pool.notes()).find((candidate) => BigInt(candidate.id) === BigInt(network.receipt.commitment));
+      if (!note) throw new PrivatePayError("NoteNotFound", "this wallet does not hold the note that paid the request");
+      const request = new this.options.spp.DisclosureRequest([note.id], "Anyone with this link", `0x${randomHex(16)}`, disclosurePurpose(id), fieldNonce());
+      const disclosed = await pool.disclose(request);
+      if (!disclosed) throw new PrivatePayError("NotRegistered", "the account must be registered to prove a payment");
+      const bundle = { network, selective: disclosed.toJSON() };
+      return { ...bundle, link: receiptLink(verifyUrl, bundle) };
     },
   };
 

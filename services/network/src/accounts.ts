@@ -25,7 +25,7 @@ interface AccountRow {
 
 const answer = (row: AccountRow) => ({ account: row.account, status: row.status, transaction: row.admitted_tx });
 
-export function accountRoutes({ db, deployment, audience }: AppParts, chain: Chain, options: { bootnode?: string } = {}): Route[] {
+export function accountRoutes({ db, deployment, audience }: AppParts, chain: Chain, options: { bootnode?: string; receiptSigner?: string } = {}): Route[] {
   const read = async (account: string) => (await db.query<AccountRow>("SELECT * FROM accounts WHERE account = $1", [account]))[0];
 
   const activate: Route = {
@@ -106,6 +106,8 @@ export function accountRoutes({ db, deployment, audience }: AppParts, chain: Cha
         limits: { maxValiditySeconds: MAX_VALIDITY_SECONDS },
         // The pool's event archive, for wallets whose RPC no longer has the early history.
         bootnode: options.bootnode ?? null,
+        // The key that signs the network's payment receipts.
+        receipts: { signer: options.receiptSigner ?? null },
         contracts: {
           publicKeyRegistry: deployment.contracts.public_key_registry,
           allowlist: deployment.contracts.asp_membership,

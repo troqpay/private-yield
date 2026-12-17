@@ -2,6 +2,7 @@
 //
 //   DATABASE_URL=postgres://... NETWORK_AUDIENCE=https://network.example node services/network/src/main.ts
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import pg from "pg";
@@ -9,6 +10,7 @@ import pg from "pg";
 import { Keypair, rpc } from "@stellar/stellar-sdk";
 
 import { vaultPrice } from "../../../packages/sdk/src/network/reads.ts";
+import { keypairSigner } from "../../../packages/sdk/src/signing.ts";
 
 import { accountRoutes } from "./accounts.ts";
 import { createApp } from "./app.ts";
@@ -16,6 +18,7 @@ import { type AdminSigner, cliAdmin, keypairAdmin, stellarChain } from "./chain.
 import { readDeployment } from "./config.ts";
 import { migrate, pgDb } from "./db.ts";
 import { type MemberApp, publicRoutes } from "./public.ts";
+import { receiptRoutes, type ReceiptSigner } from "./receipts.ts";
 import { type Relayer, relayRoutes } from "./relay.ts";
 import { requestRoutes } from "./requests.ts";
 
@@ -52,6 +55,11 @@ const relayers: Relayer[] = process.env.RELAYER_SECRETS
       }));
 // Where a request's page sends the payer: MEMBER_APPS='[{"name":"TroqPay","url":"https://..."}]'.
 const apps = JSON.parse(process.env.MEMBER_APPS ?? "[]") as MemberApp[];
+// The key that signs receipts: a secret in the host's variables, or a file
+// holding one on a developer's machine. Without either, receipts answer 503.
+const receiptSecret = process.env.RECEIPT_SIGNER_SECRET || (process.env.RECEIPT_SIGNER_KEY_FILE ? readFileSync(process.env.RECEIPT_SIGNER_KEY_FILE, "utf8").trim() : "");
+const receiptKey = receiptSecret ? Keypair.fromSecret(receiptSecret) : null;
+const receiptSigner: ReceiptSigner | null = receiptKey ? { address: receiptKey.publicKey(), sign: keypairSigner(receiptKey) } : null;
 const rpcServer = new rpc.Server(deployment.rpcUrl);
 const prices = { current: () => vaultPrice(rpcServer, deployment.networkPassphrase, deployment.settlement.asset) };
 
@@ -60,7 +68,13 @@ const app = createApp({
   deployment,
   audience: need("NETWORK_AUDIENCE"),
   peerHeader: process.env.PEER_HEADER,
-  routes: (parts) => [...accountRoutes(parts, chain, { bootnode: process.env.BOOTNODE_URL }), ...requestRoutes(parts, prices), ...publicRoutes(parts, { apps }), ...relayRoutes(parts, relayers)],
+  routes: (parts) => [
+    ...accountRoutes(parts, chain, { bootnode: process.env.BOOTNODE_URL, receiptSigner: receiptSigner?.address }),
+    ...requestRoutes(parts, prices),
+    ...receiptRoutes(parts, receiptSigner),
+    ...publicRoutes(parts, { apps }),
+    ...relayRoutes(parts, relayers),
+  ],
 });
 const port = Number(process.env.PORT ?? 8090);
 createServer((request, response) => void app.handle(request, response)).listen(port, () => console.log(`[network] listening on ${port}`));

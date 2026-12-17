@@ -2,13 +2,18 @@
 //   1. B, a supplier on the reference client, opens its account and asks for 250 USDC.
 //   2. A opens the link's neutral page, picks "Pay with TroqPay", opens its
 //      TroqPay account and pays, topping up from test USDC.
-//   3. C, on TroqPay, asks B for 100 USDC; B pays from what it received.
-// The auditor must be running: each payment counts once it is confirmed.
+//   3. B shares a receipt of A's payment; a browser with no account checks it,
+//      and a copy with one field changed fails.
+//   4. C, on TroqPay, asks B for 100 USDC; B pays from what it received, and C
+//      shares its proof of payment the same way.
+// The auditor must be running: each payment counts once it is confirmed. The
+// receipts and what the verifier saw go to evidence/receipts-<first request>.json.
 //
 //   node scripts/testnet/abc.ts [service url]   (default http://127.0.0.1:8092)
 //   node scripts/testnet/abc.ts --hosted        (the apps and service on Railway)
 //
 // Locally, the service's MEMBER_APPS must list TroqPay at http://127.0.0.1:5181/.
+import { writeFileSync } from "node:fs";
 import { chromium, type Page } from "playwright-core";
 import { createServer } from "vite";
 
@@ -82,6 +87,30 @@ async function confirmed(id: string) {
   throw new Error(`request ${id} was not confirmed in 5 minutes; is the auditor running?`);
 }
 
+/** The payee shares its receipt from the list of requests; returns the link. */
+async function shareReceipt(who: string, page: Page, home: string) {
+  // One navigation only: two in a row race the wallet's local database.
+  await page.goto(home);
+  await page.getByTestId("receipt").first().click({ timeout: 120_000 });
+  const link = await page.getByTestId("receipt-link").inputValue({ timeout: 300_000 });
+  log(who, `receipt link of ${link.length} characters`);
+  return link;
+}
+
+const bundleOf = (link: string) => JSON.parse(Buffer.from(link.split("#/verify/")[1], "base64url").toString("utf8"));
+const linkWith = (link: string, bundle: unknown) => `${link.split("#/verify/")[0]}#/verify/${Buffer.from(JSON.stringify(bundle)).toString("base64url")}`;
+
+/** Opens a receipt link in a browser with no account and reads what it says. */
+async function verify(who: string, link: string) {
+  const page = await open(who, link);
+  await page.getByTestId("verify-result").waitFor({ timeout: 300_000 });
+  const read = async (id: string) => (await page.getByTestId(id).textContent({ timeout: 1000 }).catch(() => null))?.trim() ?? null;
+  const seen = { result: await read("verify-result"), network: await read("verify-network"), selective: await read("verify-selective"), amount: await read("verify-amount") };
+  log(who, JSON.stringify(seen));
+  await page.context().close();
+  return seen;
+}
+
 async function balance(who: string, page: Page) {
   await page.goto(page.url().split("#")[0]);
   await page.locator("[data-testid=balance]:not(:text('…'))").waitFor({ timeout: 300_000 });
@@ -106,6 +135,16 @@ try {
   await confirmed(first.id);
   log("auditor", `request ${first.id.slice(0, 12)} paid`);
 
+  // B proves what it received; a stranger checks it, then two changed copies.
+  const bLink = await shareReceipt("B", b, REFERENCE);
+  const bBundle = bundleOf(bLink);
+  const honest = await verify("verifier", bLink);
+  const changedAmount = await verify("verifier", linkWith(bLink, { ...bBundle, network: { ...bBundle.network, receipt: { ...bBundle.network.receipt, amount: "2500.0000000" } } }));
+  const changedNote = await verify(
+    "verifier",
+    linkWith(bLink, { ...bBundle, selective: { ...bBundle.selective, publicInputs: { ...bBundle.selective.publicInputs, amounts: bBundle.selective.publicInputs.amounts.map((amount: string) => String(BigInt(amount) * 10n)) } } }),
+  );
+
   const c = await open("C", TROQPAY);
   await signUp("C", c, "Lumen Studio", "MX", "[data-testid=balance]");
   const second = await ask("C", c, "100", "INV-77");
@@ -118,6 +157,27 @@ try {
   log("B", `paid C, transaction ${await b.getByTestId("paid-tx").textContent()}`);
   await confirmed(second.id);
   log("auditor", `request ${second.id.slice(0, 12)} paid`);
+
+  const cLink = await shareReceipt("C", c, TROQPAY);
+  const cBundle = bundleOf(cLink);
+  const cChecked = await verify("verifier", cLink);
+  const file = new URL(`../../evidence/receipts-${first.id.slice(0, 12)}.json`, import.meta.url);
+  writeFileSync(
+    file,
+    `${JSON.stringify(
+      {
+        service,
+        recordedAt: new Date().toISOString(),
+        runs: [
+          { payee: "B (reference client)", receipts: bBundle, verifier: { honest, changedAmount, changedNote } },
+          { payee: "C (TroqPay)", receipts: cBundle, verifier: { honest: cChecked } },
+        ],
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  log("evidence", file.pathname);
 
   await balance("A", a);
   await balance("B", b);

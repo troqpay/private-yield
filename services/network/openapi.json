@@ -458,6 +458,52 @@
         }
       }
     },
+    "/v1/requests/{id}/receipt": {
+      "get": {
+        "summary": "The network's signed receipt of a paid request, for its payee and payer",
+        "description": "What the auditor confirmed, signed as a SEP-53 message with the key in /.well-known/privatepay.json (receipts.signer). The signed text is \"privatepay/1:payment-receipt\\n\" followed by the receipt in canonical JSON (RFC 8785). The payee can add a selective-disclosure receipt of the same note, bound to the request by its purpose \"privatepay/1:payment-receipt:{id}\".",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedReceipt"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NotAParty: the session is neither the payee nor the payer"
+          },
+          "409": {
+            "description": "NotPaid: the auditor has not confirmed the payment"
+          },
+          "503": {
+            "description": "NoReceiptKey: the network has no receipt key configured"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/v1/deployment": {
       "get": {
         "summary": "The deployment (deployments.json) and circuit lock (circuits.json) the SDK opens the pool with",
@@ -920,6 +966,18 @@
               "null"
             ],
             "description": "The SPP bootnode that keeps the pool's event archive, for wallets whose RPC no longer has the early history"
+          },
+          "receipts": {
+            "type": "object",
+            "properties": {
+              "signer": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The Stellar key that signs the network's payment receipts"
+              }
+            }
           }
         }
       },
@@ -1014,6 +1072,109 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "SignedReceipt": {
+        "type": "object",
+        "required": [
+          "receipt",
+          "signature"
+        ],
+        "properties": {
+          "receipt": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "profile",
+              "type",
+              "network",
+              "request",
+              "member",
+              "payee",
+              "payeeName",
+              "amount",
+              "currency",
+              "reference",
+              "pool",
+              "transaction",
+              "commitment",
+              "shares",
+              "paidAt",
+              "issuer"
+            ],
+            "properties": {
+              "profile": {
+                "const": "privatepay/1"
+              },
+              "type": {
+                "const": "payment-receipt"
+              },
+              "network": {
+                "type": "string",
+                "pattern": "^stellar:[a-z]+$",
+                "description": "CAIP-2 chain id"
+              },
+              "request": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "description": "The id of the request it settles"
+              },
+              "member": {
+                "type": "string",
+                "description": "The member whose application created the request"
+              },
+              "payee": {
+                "type": "string",
+                "description": "The payee's Stellar account"
+              },
+              "payeeName": {
+                "type": "string",
+                "description": "The payee's name, as signed in the request"
+              },
+              "amount": {
+                "type": "string",
+                "description": "The requested amount, 7 decimals"
+              },
+              "currency": {
+                "type": "string",
+                "description": "CODE:ISSUER"
+              },
+              "reference": {
+                "type": "string"
+              },
+              "pool": {
+                "type": "string",
+                "description": "The private pool"
+              },
+              "transaction": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "description": "The private transfer that paid it"
+              },
+              "commitment": {
+                "type": "string",
+                "pattern": "^0x[0-9a-f]{64}$",
+                "description": "The note the payee received"
+              },
+              "shares": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$",
+                "description": "Vault shares quoted for the amount; the note holds at least these"
+              },
+              "paidAt": {
+                "type": "string",
+                "description": "When the auditor confirmed it"
+              },
+              "issuer": {
+                "type": "string",
+                "description": "The network's receipt key"
+              }
+            }
+          },
+          "signature": {
+            "type": "string",
+            "description": "Base64 Ed25519 signature of the SEP-53 digest of the signed text"
           }
         }
       }

@@ -3,7 +3,7 @@
 // receiving, shares payment requests and pays the ones it gets.
 import { Keypair } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
-import { keypairWallet, PrivatePay, PrivatePayError } from "@troqpay/privatepay";
+import { keypairWallet, PrivatePay, PrivatePayError, type ReceiptBundle, readReceiptLink } from "@troqpay/privatepay";
 
 import "./style.css";
 
@@ -107,12 +107,27 @@ async function renderHome() {
       load()!.requests.map(async (item) => {
         const status = await fetch(new URL(`/v1/requests/${item.id}`, SERVICE)).then((r) => r.json()).then((r) => r.status as string, () => "unknown");
         return `<li><div><strong>${html(item.amount)} USDC</strong> · ${html(item.reference)} <span class="tag">${html(status)}</span></div>
-          <div class="link"><input readonly value="${html(item.link)}" data-testid="link"><button type="button" data-copy="${html(item.link)}">Copy</button></div></li>`;
+          <div class="link"><input readonly value="${html(item.link)}" data-testid="link"><button type="button" data-copy="${html(item.link)}">Copy</button></div>
+          ${status === "paid" ? `<div class="receipt"><button type="button" data-receipt="${item.id}" data-testid="receipt">Share receipt</button></div>` : ""}</li>`;
       }),
     );
     links.innerHTML = rows.length ? `<div class="card"><h2>Requests</h2><ul>${rows.join("")}</ul></div>` : "";
     links.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((button) =>
       button.addEventListener("click", () => void navigator.clipboard.writeText(button.dataset.copy!).then(() => (button.textContent = "Copied"))),
+    );
+    links.querySelectorAll<HTMLButtonElement>("[data-receipt]").forEach((button) =>
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        button.textContent = "Preparing the receipt…";
+        try {
+          const { link } = await pay.receipts.share(button.dataset.receipt!, `${location.origin}/`);
+          button.parentElement!.innerHTML = `<div class="link"><input readonly value="${html(link)}" data-testid="receipt-link"><a href="${html(link)}" target="_blank" rel="noopener">Open</a></div>`;
+        } catch (error) {
+          button.disabled = false;
+          button.textContent = "Share receipt";
+          showError(error);
+        }
+      }),
     );
   };
   void drawLinks();
@@ -180,8 +195,49 @@ async function renderPay(id: string) {
   }
 }
 
-/** Pay links open #/pay/<id>; everything else is home. */
+/** Checks a receipt link with no account: the network's signature and the payee's proof. */
+async function renderVerify(bundle: ReceiptBundle) {
+  app.innerHTML = `<h1>Payment receipt</h1><div class="card"><p class="muted" data-testid="verify-stage">Checking the receipt…</p></div>`;
+  try {
+    const spp = await import(/* @vite-ignore */ `${location.origin}/spp/js/index.js`);
+    const check = await PrivatePay.verifyReceipt({ service: SERVICE, spp, circuitsBaseUrl: `${location.origin}/spp/dist/circuits/` }, bundle);
+    const { receipt, selective } = check;
+    if (!receipt) {
+      app.innerHTML = `<h1>Payment receipt</h1><div class="card"><p class="error" data-testid="verify-result">Not valid</p><p class="muted small">${html(check.problem ?? "")}</p></div>`;
+      return;
+    }
+    const proved = selective && selective.proof && selective.context && selective.root && selective.mismatches.length === 0;
+    const failed = !!selective && (!selective.proof || !selective.context || selective.mismatches.length > 0);
+    const proof = !selective
+      ? "Not included"
+      : proved
+        ? "Valid"
+        : !selective.root && selective.proof && selective.context && !selective.mismatches.length
+          ? "Too old to check now; the network's signature still holds"
+          : `Not valid${selective.mismatches.length ? `: ${selective.mismatches.join(", ")}` : ""}`;
+    app.innerHTML = `
+      <h1>Payment receipt</h1>
+      <div class="card">
+        <p class="balance" data-testid="verify-amount">${html(receipt.amount.replace(/0+$/, "").replace(/\.$/, ""))} USDC</p>
+        <p>paid to <strong data-testid="verify-payee">${html(receipt.payeeName)}</strong></p>
+        <p class="muted small">${html(receipt.reference)} · ${html(new Date(receipt.paidAt).toLocaleString())}</p>
+        <p class="${failed ? "error" : ""}" data-testid="verify-result">${failed ? "Not valid" : "Valid"}</p>
+        <ul class="checks">
+          <li>Network signature: <strong data-testid="verify-network">Valid</strong></li>
+          <li>Payee's proof of the received note: <strong data-testid="verify-selective">${html(proof)}</strong></li>
+          ${selective && !selective.unspent ? "<li class=\"muted small\">The payee has spent the note since, as when it pays someone else.</li>" : ""}
+        </ul>
+        <details><summary>Details</summary><p class="small">Request ${html(receipt.request)}</p><p class="small">Transaction ${html(receipt.transaction)}</p><p class="small">Payee ${html(receipt.payee)}</p></details>
+      </div>`;
+  } catch (error) {
+    showError(error);
+  }
+}
+
+/** Receipt links open #/verify/<receipts>, pay links #/pay/<id>; everything else is home. */
 async function route() {
+  const receipts = readReceiptLink(location.hash);
+  if (receipts) return renderVerify(receipts);
   const saved = load();
   if (!saved) return renderCreate();
   if (!saved.ready) return renderActivate();
