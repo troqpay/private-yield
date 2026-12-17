@@ -1,0 +1,13 @@
+{
+  "name": "privatepay-browser-check",
+  "private": true,
+  "type": "module",
+  "description": "Opens the v2 pool in a real browser with the SPP SDK 0.5.0 and audits it with the view key.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "check": "node run.ts"
+  },
+  "dependencies": {
+    "stellar-private-payments": "0.5.0"
+  }
+}
