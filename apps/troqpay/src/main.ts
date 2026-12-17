@@ -35,6 +35,7 @@ const WORDS: Record<string, string> = {
   "Adding to your balance": "Moving money to your private balance",
   Paying: "Sending the payment",
   Paid: "Payment sent",
+  "Checking the payment already sent": "Checking the payment you started",
 };
 const STATUS: Record<string, [string, string]> = {
   open: ["Waiting for payment", ""],
@@ -80,6 +81,39 @@ function showError(error: unknown) {
   app.insertAdjacentHTML("beforeend", `<p class="error" data-testid="error">${html(message)}</p>`);
 }
 
+/** The recovery file opens this account in another browser: the wallet's seed and the app's own list. */
+const RECOVERY = "privatepay-recovery/1";
+const randomHex = (size: number) => Buffer.from(crypto.getRandomValues(new Uint8Array(size))).toString("hex");
+function saveRecovery() {
+  const saved = load()!;
+  const file = { format: RECOVERY, app: MEMBER, seed: saved.seed, name: saved.name, country: saved.country, requests: saved.requests };
+  const url = URL.createObjectURL(new Blob([`${JSON.stringify(file, null, 2)}\n`], { type: "application/json" }));
+  Object.assign(document.createElement("a"), { href: url, download: `${MEMBER}-recovery.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+/** A new local database: the keys come back from the wallet's signature and the money from the pool's history. */
+function readRecovery(text: string): Saved | null {
+  try {
+    const file = JSON.parse(text);
+    if (file.format !== RECOVERY || !/^[0-9a-f]{64}$/.test(file.seed) || typeof file.name !== "string" || typeof file.country !== "string") return null;
+    const requests = (Array.isArray(file.requests) ? file.requests : []).filter(
+      (item: Saved["requests"][number]) => /^[0-9a-f]{64}$/.test(item?.id) && [item.link, item.amount, item.reference].every((value) => typeof value === "string"),
+    );
+    return { seed: file.seed, databaseKey: randomHex(32), name: file.name, country: file.country, ready: false, requests };
+  } catch {
+    return null;
+  }
+}
+function listenForRestore() {
+  document.querySelector<HTMLInputElement>("[data-testid=restore]")!.addEventListener("change", async (event) => {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    const restored = file && readRecovery(await file.text());
+    if (!restored) return showError(new PrivatePayError("NotRecoveryFile", "This is not a recovery file."));
+    save(restored);
+    void route();
+  });
+}
+
 function renderCreate() {
   app.innerHTML = `
     <h1>Pay and get paid by companies abroad</h1>
@@ -88,12 +122,13 @@ function renderCreate() {
       <label>Business name<input name="name" required maxlength="100" autocomplete="organization" data-testid="name"></label>
       <label>Country<select name="country" data-testid="country">${COUNTRIES.map(([code, name]) => `<option value="${code}">${html(name)}</option>`).join("")}</select></label>
       <button data-testid="create">Open account</button>
-    </form>`;
+    </form>
+    <p class="muted small">Already have an account? <label class="file">Open it with your recovery file<input type="file" accept=".json,application/json" data-testid="restore" hidden></label></p>`;
+  listenForRestore();
   document.getElementById("create")!.addEventListener("submit", (event) => {
     event.preventDefault();
     const form = new FormData(event.target as HTMLFormElement);
-    const random = (size: number) => Buffer.from(crypto.getRandomValues(new Uint8Array(size))).toString("hex");
-    save({ seed: random(32), databaseKey: random(32), name: String(form.get("name")).trim(), country: String(form.get("country")), ready: false, requests: [] });
+    save({ seed: randomHex(32), databaseKey: randomHex(32), name: String(form.get("name")).trim(), country: String(form.get("country")), ready: false, requests: [] });
     void renderActivate();
   });
 }
@@ -123,6 +158,8 @@ async function renderHome() {
       <p class="amount" data-testid="balance">…</p>
       <p class="muted small" data-testid="private"></p>
     </div>
+    <p class="muted small"><button type="button" class="quiet inline" id="recovery" data-testid="recovery">Save recovery file</button>
+      Opens this account in another browser. Keep it safe: anyone with it can use the account.</p>
     <form id="request" class="card">
       <h2>Ask for a payment</h2>
       <label>Amount (USDC)<input name="amount" required inputmode="decimal" pattern="[0-9]+([.][0-9]{1,7})?" data-testid="amount"></label>
@@ -131,6 +168,7 @@ async function renderHome() {
       <button data-testid="send-request">Create payment link</button>
     </form>
     <div id="links"></div>`;
+  document.getElementById("recovery")!.addEventListener("click", saveRecovery);
   const pay = await connect(saved);
   const links = document.getElementById("links")!;
   const drawLinks = async () => {
@@ -214,7 +252,7 @@ async function renderPay(id: string) {
         <div class="row"><span class="muted">Reference</span><span>${html(request.reference)}</span></div>
         <div class="row"><span class="muted">Valid until</span><span>${html(new Date(request.expiresAt).toLocaleString())}</span></div>
       </div>
-      <button id="pay" data-testid="pay" ${payable ? "" : "disabled"}>${payable ? `Pay ${html(trim(request.amount))} USDC` : html(STATUS[now]?.[0] ?? now)}</button>
+      <button id="pay" data-testid="pay" ${payable ? "" : "disabled"}>${payable ? (pay.sentNotReported(id) ? "Finish the payment" : `Pay ${html(trim(request.amount))} USDC`) : html(STATUS[now]?.[0] ?? now)}</button>
       <div class="card" id="progress" hidden><p class="stage" data-testid="stage"></p></div>`;
     document.getElementById("pay")!.addEventListener("click", async (event) => {
       const button = event.target as HTMLButtonElement;

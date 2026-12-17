@@ -23,8 +23,10 @@ import {
 } from "../receipts/index.ts";
 import type { Statement } from "../revenue/index.ts";
 import { proveSession } from "../session.ts";
+import { type Journal, journalKey, landedPayment, memoryJournal, type PendingPayment } from "./resume.ts";
 import { relayedSigner, sppSigner, type Wallet } from "./wallet.ts";
 
+export * from "./resume.ts";
 export * from "./wallet.ts";
 
 type SppModule = typeof Spp;
@@ -45,7 +47,11 @@ export interface ConnectOptions {
   bootnodeUrl?: string;
   /** Progress for the screens: "Preparing your account" and the like. */
   onStage?: (stage: string) => void;
+  /** Where a payment's transactions are written down before they go out; the page's localStorage by default. */
+  journal?: Journal;
 }
+
+const fallbackJournal = memoryJournal();
 
 /** Top-ups go up to the next multiple of 100 USDC, so the deposit does not reveal the payment. */
 export const TOP_UP_STEP = 1_000_000_000n;
@@ -245,6 +251,9 @@ export class PrivatePay {
       bootnodeUrl: this.options.bootnodeUrl,
     });
     this.account = await this.client.account({ networkPassphrase: Networks.TESTNET, userAddress: this.address }, sppSigner(this.options.wallet));
+    // Idempotent; in a new browser it remakes the keys from the wallet's
+    // signature, so the sync finds the account's notes again.
+    await this.account.derivePrivacyKeys();
     return this.account;
   }
 
@@ -415,6 +424,37 @@ export class PrivatePay {
     return deposited;
   }
 
+  private get journal(): Journal {
+    return this.options.journal ?? (typeof localStorage === "undefined" ? fallbackJournal : localStorage);
+  }
+
+  /** Whether a payment of this request was sent from here and not yet reported: the next `pay` finishes it. */
+  sentNotReported(id: string): boolean {
+    return this.journal.getItem(journalKey(this.address, id)) !== null;
+  }
+
+  /**
+   * Finishes a payment a closed tab left behind: reports the transaction that
+   * paid, or forgets the attempt when nothing landed so paying again is safe.
+   */
+  private async resume(id: string): Promise<{ transaction: string; topUp: bigint; quote: Quote } | null> {
+    const key = journalKey(this.address, id);
+    const saved = this.journal.getItem(key);
+    if (!saved) return null;
+    const pending = JSON.parse(saved) as PendingPayment;
+    this.stage("Checking the payment already sent");
+    const transaction = await landedPayment(pending, async (hash) => {
+      const { status } = await this.server.getTransaction(hash);
+      return status === rpc.Api.GetTransactionStatus.SUCCESS ? "success" : status === rpc.Api.GetTransactionStatus.FAILED ? "failed" : "missing";
+    });
+    if (transaction) {
+      await this.call("POST", `/v1/requests/${id}/payment`, { transaction }, transaction);
+      this.stage("Paid");
+    }
+    this.journal.removeItem(key);
+    return transaction ? { transaction, topUp: 0n, quote: pending.quote } : null;
+  }
+
   /**
    * Pays a request: reserves it, tops up the protected balance when it is
    * short, then sends the shares privately through a relayer, so the payer's
@@ -423,6 +463,8 @@ export class PrivatePay {
   async pay(id: string): Promise<{ transaction: string; topUp: bigint; quote: Quote }> {
     const opened = await this.requests.open(id);
     if (opened.status !== "open" && opened.status !== "paying") throw new PrivatePayError("NotPayable", `the request is ${opened.status}`);
+    const resumed = await this.resume(id);
+    if (resumed) return resumed;
     this.stage("Checking the request");
     const asMember = { member: this.options.member };
     let { quote } = await this.call<{ quote: Quote }>("POST", `/v1/requests/${id}/quote`, asMember);
@@ -432,17 +474,31 @@ export class PrivatePay {
 
     this.stage("Paying");
     const { relayer } = await this.call<{ relayer: string }>("POST", "/v1/relay/lease", {});
+    const key = journalKey(this.address, id);
     try {
-      const relay = async (envelope: string) => (await this.call<{ transaction: string }>("POST", "/v1/relay", { transaction: envelope })).transaction;
+      const pending: PendingPayment = { quote, expected: null, sent: [] };
+      // Written down before the SPP SDK sends it, so a closed tab can tell.
+      const relay = async (envelope: string) => {
+        const signed = (await this.call<{ transaction: string }>("POST", "/v1/relay", { transaction: envelope })).transaction;
+        const transaction = new Transaction(signed, Networks.TESTNET);
+        pending.sent.push({ hash: transaction.hash().toString("hex"), maxTime: Number(transaction.timeBounds?.maxTime ?? 0), sentAt: Math.floor(Date.now() / 1000) });
+        this.journal.setItem(key, JSON.stringify(pending));
+        return signed;
+      };
       const session = await this.client!.account(
         { networkPassphrase: Networks.TESTNET, userAddress: this.address, signerAddress: relayer },
         relayedSigner(this.options.wallet, relayer, relay),
       );
       const pool = await session.pool({ poolContract: this.settlement.pool });
+      pending.expected = await pool.estimate(BigInt(quote.shares)).then((estimate) => estimate.txCount, () => null);
       const result = await pool.transfer(opened.request.payee.account, BigInt(quote.shares));
       const transaction = result.hashes.at(-1);
-      if (result.status !== "ok" || !transaction) throw new PrivatePayError("PaymentFailed", result.message ?? `the transfer ended ${result.status}`);
+      if (result.status !== "ok" || !transaction) {
+        this.journal.removeItem(key);
+        throw new PrivatePayError("PaymentFailed", result.message ?? `the transfer ended ${result.status}`);
+      }
       await this.call("POST", `/v1/requests/${id}/payment`, { transaction }, transaction);
+      this.journal.removeItem(key);
       this.stage("Paid");
       return { transaction, topUp, quote };
     } finally {
