@@ -5,10 +5,11 @@
 //      the pool's collected fees to pp-fees;
 //   3. pp-fees sends the member's part, in vault shares, to the member's account.
 //
-//   node scripts/testnet/payout.ts <member> [--from ISO] [--to ISO] [--service URL]
+//   node scripts/testnet/payout.ts <member> [--from ISO] [--to ISO] [--service URL] [--statement-only]
 //
 // Writes evidence/payout-<member>-<from>-<to>.json and .csv, and refuses a
-// period it has paid already. Every signature comes from the Stellar CLI's
+// period it has paid already. With --statement-only it records the statement
+// as evidence/statement-<member>-<from>-<to>.json and .csv and pays nothing. Every signature comes from the Stellar CLI's
 // identities: the session proof with `stellar message sign`, the transactions
 // with `stellar contract invoke`.
 import { spawnSync } from "node:child_process";
@@ -59,9 +60,17 @@ if (option("--to")) query.set("to", option("--to")!);
 const statement = await call<Statement>(`/v1/members/${member.id}/usage${query.size ? `?${query}` : ""}`, token);
 const part = BigInt(statement.totals.memberPart);
 console.log(`${member.id}: ${statement.totals.payments} payments from ${statement.from} to ${statement.to}, part ${part} of ${statement.totals.poolFees} pool fee units`);
+const period = `${member.id}-${statement.from.slice(0, 10)}-${statement.to.slice(0, 10)}`;
+if (process.argv.includes("--statement-only")) {
+  const only = join(ROOT, "evidence", `statement-${period}`);
+  writeFileSync(`${only}.json`, `${JSON.stringify({ service, member: member.id, account: member.account, statement }, null, 2)}\n`);
+  writeFileSync(`${only}.csv`, statementCsv(statement));
+  console.log(`vault fee: ${statement.vaultFee.fractionBps} bps of the pool's share-seconds; evidence: ${only}.json and .csv`);
+  process.exit(0);
+}
 if (part === 0n) fail("nothing to pay for this period");
 
-const file = join(ROOT, "evidence", `payout-${member.id}-${statement.from.slice(0, 10)}-${statement.to.slice(0, 10)}`);
+const file = join(ROOT, "evidence", `payout-${period}`);
 if (existsSync(`${file}.json`)) fail(`${file}.json exists: this period was paid`);
 
 const transactions: { step: string; hash: string }[] = [];
