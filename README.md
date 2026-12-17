@@ -113,6 +113,11 @@ recorded loss. The [first one](evidence/reconciliation-6299899.md) passed on 17
 December 2026; `npm run reconcile -- --from <file>` checks a recorded reading
 again and fails if it was edited.
 
+The [accounting model](packages/sdk/README.md) follows the same contracts with
+their integer rounding and checks INV-1 to INV-10 after every step of thousands
+of random sequences with losses and fees (`npx vitest run packages/sdk`). It
+reads the recorded reconciliation exactly as the contracts did.
+
 The scripts that create the deployment (`accounts.ts`, `vault.ts` and `spp.ts`)
 sign with local Stellar CLI identities, whose keys never enter this repository.
 
@@ -167,6 +172,7 @@ events and ledger-entry reads. It does not depend on Horizon.
 | `src/demo/` | Public evaluator UI and disposable-company flow |
 | `src/config/` | Public testnet contract manifests and pinned circuit metadata |
 | `scripts/` | Deployment, fee measurement and browser smoke tests |
+| `packages/sdk/` | The network's SDK; today the accounting model of the vault, strategy and pool, with its property tests |
 | `scripts/testnet/` | Create, extend and read the v2 deployment; browser check with the SPP SDK |
 | `deployments/testnet/v2/` | The v2 deployment: contracts, roles, build hashes, circuit lock and transactions |
 | `evidence/` | Reconciliations of the v2 deployment, as JSON with a Markdown summary |
