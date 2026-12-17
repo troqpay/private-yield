@@ -1,0 +1,11 @@
+node_modules
+**/node_modules
+dist
+apps/*/dist
+.git
+.env*
+vendor
+sdk-check-spp
+smoke-results
+deployments/testnet/*/deploy-state.json
+deployments/testnet/mine
