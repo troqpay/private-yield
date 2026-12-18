@@ -120,7 +120,7 @@ describe("signed payment requests", () => {
   });
 
   it("refuses another profile version or another message type, even when signed", async () => {
-    for (const change of [{ profile: "privatepay/2" }, { type: "payment-receipt" }]) {
+    for (const change of [{ profile: "umbu/2" }, { type: "payment-receipt" }]) {
       const request = { ...fresh(), ...change } as unknown as PaymentRequest;
       const signature = await keypairSigner(payee)(PREFIX + canonicalize(request));
       expect(codeOf(() => verifyRequest({ request, signature }, TESTNET)), JSON.stringify(change)).toBe("Malformed");

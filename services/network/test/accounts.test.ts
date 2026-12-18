@@ -158,10 +158,10 @@ describe("discovery", () => {
     await expect(capabilities(service.url, registered.account, { rpc: rpcOf(state, { noKeys: true }), registry })).rejects.toThrow(DiscoveryError);
   });
 
-  it("publishes what the network accepts at /.well-known/privatepay.json", async () => {
+  it("publishes what the network accepts at /.well-known/umbu.json", async () => {
     await start();
     const known = await wellKnown(service.url);
-    expect(known.profiles).toEqual(["privatepay/1"]);
+    expect(known.profiles).toEqual(["umbu/1"]);
     expect(known.settlements).toEqual([readDeployment().settlement]);
     expect(known.limits.maxValiditySeconds).toBe(30 * 24 * 60 * 60);
     expect(known.bootnode).toBeNull();

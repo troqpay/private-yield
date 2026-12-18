@@ -1,6 +1,6 @@
 # Threat model, data flow and trust boundaries
 
-What each part of the PrivatePay network on Stellar Testnet holds, where data
+What each part of the Umbu network on Stellar Testnet holds, where data
 goes, what a member has to trust the network operator for today, and what an
 attacker can do with each part. Every threat has a defence or a stated limit.
 
@@ -81,7 +81,7 @@ not send to servers.
 | Reading the whole pool | The pool has one view key, held by the auditor. It reads every note, inputs included, and cannot be rotated. | Custody in an HSM or TEE with every access logged; per-member view keys need a circuit change and a new pool. |
 | Confirming payments | The auditor's verdict marks a request paid. | Each payee can check its own notes, and the selective receipt checks without the network. A second, independent auditor. |
 | Relaying | The relayer hides the payer as the transaction's source. | Several relayers, or the payer submits its own transfer and gives up that cover. |
-| Receipts | The network signs receipts with one key. | The key is published at `/.well-known/privatepay.json`; rotation and a key list before real money. |
+| Receipts | The network signs receipts with one key. | The key is published at `/.well-known/umbu.json`; rotation and a key list before real money. |
 | Being online | Requests, quotes and confirmations go through the service. | Funds do not: notes are spent with the company's own keys, and history comes from RPC or any bootnode. |
 | The vault | The manager can change the vault fee and pause the strategy. | Multisig and a time lock on mainnet. |
 
@@ -92,7 +92,7 @@ not send to servers.
 | Threat | Defence | Limit |
 |---|---|---|
 | Malware or a malicious page reads the keys | Keys stay in the app's origin; the apps send a content security policy and cross-origin isolation | A compromised device loses its own funds; nothing protects a device that is fully taken |
-| A page asks the wallet to sign the text that derives the privacy keys | The SDK signs only known message types with fixed prefixes (`privatepay/1:payment-request`, `privatepay/1:session`) | Another app with access to the same wallet is outside the SDK's control |
+| A page asks the wallet to sign the text that derives the privacy keys | The SDK signs only known message types with fixed prefixes (`umbu/1:payment-request`, `umbu/1:session`) | Another app with access to the same wallet is outside the SDK's control |
 | The tab closes in the middle of a payment | The journal finishes the payment instead of paying twice | Switching to another device in the middle of a transfer is not covered (L9) |
 | The recovery file is stolen | Testnet only | The file holds the test seed in clear (L8) |
 

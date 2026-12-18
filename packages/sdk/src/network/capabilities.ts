@@ -41,7 +41,7 @@ async function getJson<T>(url: string, fetcher: typeof fetch): Promise<T> {
 }
 
 export const wellKnown = (service: string, fetcher: typeof fetch = fetch) =>
-  getJson<WellKnown>(new URL("/.well-known/privatepay.json", service).toString(), fetcher);
+  getJson<WellKnown>(new URL("/.well-known/umbu.json", service).toString(), fetcher);
 
 /**
  * Asks `service` about `account`, then checks on the network that the account

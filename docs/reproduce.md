@@ -19,7 +19,7 @@ tool: follow [Check the deployment](#check-the-deployment) and stop there.
 Node.js 22.18 or newer.
 
 ```bash
-git clone https://github.com/troqpay/private-yield.git && cd private-yield
+git clone https://github.com/umbufi/umbu.git && cd umbu
 npm ci
 npm run check                                          # tests, types and build, offline
 npm run reconcile                                      # the invariants, on the live contracts

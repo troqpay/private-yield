@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/troqpay/private-yield/blob/main/packages/sdk/schemas/deployment.schema.json",
-  "title": "PrivatePay Network testnet deployment",
+  "$id": "https://github.com/umbufi/umbu/blob/main/packages/sdk/schemas/deployment.schema.json",
+  "title": "Umbu testnet deployment",
   "description": "The files of a deployment folder such as deployments/testnet/v2. deployments.json is the shape the Stellar Private Payments CLI, SDK and bootnode read (cli-v0.5.0), narrowed to the network's rules: Stellar Testnet only, allowlist and blocklist on, traceable view key. Every value is public.",
   "$defs": {
     "account": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },

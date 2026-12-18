@@ -51,7 +51,7 @@ async function call<T>(path: string, token?: string, body?: unknown): Promise<T>
   return answer as T;
 }
 
-const known = await call<{ service: string }>("/.well-known/privatepay.json");
+const known = await call<{ service: string }>("/.well-known/umbu.json");
 const proof = await proveSession(member.account, known.service, signAs(identity));
 const { token } = await call<{ token: string }>("/v1/sessions", undefined, proof);
 const query = new URLSearchParams();

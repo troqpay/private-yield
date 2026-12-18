@@ -1,6 +1,6 @@
 # Mainnet plan
 
-The order in which the PrivatePay network moves from Stellar Testnet to real
+The order in which the Umbu network moves from Stellar Testnet to real
 money, what each stage costs and what has to be true before the next one
 starts. This is the plan for the next SCF Build request. Nothing here is on
 mainnet, and nothing here has been audited.

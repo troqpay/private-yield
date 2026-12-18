@@ -1,6 +1,6 @@
 # Audit scope
 
-What an external audit of the PrivatePay network should cover before real
+What an external audit of the Umbu network should cover before real
 money, in priority order, pinned to commits. No external audit has been done
 yet. The sprint's own review is in [review-and-scans.md](review-and-scans.md);
 the threats are in [threat-model.md](threat-model.md).
@@ -9,7 +9,7 @@ the threats are in [threat-model.md](threat-model.md).
 
 | Component | Source | Pin |
 |---|---|---|
-| PrivatePay network (this repository) | `troqpay/private-yield` | commit `4733d79` (code reviewed and fixed in the sprint) |
+| Umbu network (this repository) | `umbufi/umbu` | commit `4733d79` (code reviewed and fixed in the sprint) |
 | Stellar Private Payments contracts and circuits | `NethermindEth/stellar-private-payments` | tag `cli-v0.5.0`, commit `95f1e4590b3ef0bec5d836d2f51d2b47b42e290e` |
 | SPP browser SDK | npm `stellar-private-payments` | `0.5.0`, served untouched under `/spp/` |
 | Contract build | [`build.json`](../../deployments/testnet/v2/build.json) | Compiler image and each contract's hash; the build reproduces byte for byte |

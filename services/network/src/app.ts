@@ -1,4 +1,4 @@
-// The PrivatePay Network service: one handler for every /v1 route, with the
+// The Umbu network service: one handler for every /v1 route, with the
 // session check and the limits in front of them.
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";

@@ -49,7 +49,7 @@ const call = async (method: string, path: string, body?: unknown, token?: string
 const state = async () => (await capabilities(service, account, network)).state;
 console.log(`${identity} ${account}: ${await state()}`);
 
-const proof = await proveSession(account, (await (await fetch(new URL("/.well-known/privatepay.json", service))).json()).service, signer);
+const proof = await proveSession(account, (await (await fetch(new URL("/.well-known/umbu.json", service))).json()).service, signer);
 const session = await call("POST", "/v1/sessions", proof);
 if (session.status !== 201) fail(`sign in: ${JSON.stringify(session.body)}`);
 const token = session.body.token as string;

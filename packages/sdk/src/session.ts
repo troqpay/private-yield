@@ -8,7 +8,7 @@ import { StrKey } from "@stellar/stellar-sdk";
 import { canonicalize } from "./requests/canonical.ts";
 import { type MessageSigner, toBase64Url, verifyMessage } from "./signing.ts";
 
-export const SESSION_PREFIX = "privatepay/1:session\n";
+export const SESSION_PREFIX = "umbu/1:session\n";
 /** How far a proof's time may be from the service's clock. */
 export const SESSION_WINDOW_SECONDS = 5 * 60;
 

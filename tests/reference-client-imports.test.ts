@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const APPS = ["reference-client", "troqpay"].map((name) => fileURLToPath(new URL(`../apps/${name}/src`, import.meta.url)));
-const ALLOWED = new Set(["@troqpay/privatepay", "@stellar/stellar-sdk", "buffer"]);
+const ALLOWED = new Set(["@umbufi/sdk", "@stellar/stellar-sdk", "buffer"]);
 // The SPP SDK, served untouched by the app's own host (apps/shared/spp-static.ts).
 const SPP_AT_RUN_TIME = "${location.origin}/spp/js/index.js";
 const allowed = (name: string) => ALLOWED.has(name) || name === SPP_AT_RUN_TIME || (name.startsWith("./") && !name.includes(".."));

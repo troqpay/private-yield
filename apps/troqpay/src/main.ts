@@ -1,9 +1,9 @@
-// TroqPay on the PrivatePay Network: a business opens its account, asks for
+// TroqPay on the Umbu network: a business opens its account, asks for
 // payments with a link and pays the links it gets. Everything goes through the
 // SDK package; the screens speak of money, never of how it moves.
 import { Keypair } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
-import { keypairWallet, PrivatePay, PrivatePayError, type ReceiptBundle, readReceiptLink } from "@troqpay/privatepay";
+import { keypairWallet, Umbu, UmbuError, type ReceiptBundle, readReceiptLink } from "@umbufi/sdk";
 
 import "./style.css";
 
@@ -57,11 +57,11 @@ const status = async (id: string) =>
     .then((r) => r.json())
     .then((r) => r.status as string, () => "unknown");
 
-let session: PrivatePay | null = null;
+let session: Umbu | null = null;
 async function connect(saved: Saved) {
   if (session) return session;
   const spp = await import(/* @vite-ignore */ `${location.origin}/spp/js/index.js`);
-  session = await PrivatePay.connect({
+  session = await Umbu.connect({
     service: SERVICE,
     member: MEMBER,
     wallet: keypairWallet(Keypair.fromRawEd25519Seed(Buffer.from(saved.seed, "hex"))),
@@ -71,20 +71,20 @@ async function connect(saved: Saved) {
   });
   return session;
 }
-const follow = (pay: PrivatePay, target: Element) => {
+const follow = (pay: Umbu, target: Element) => {
   pay.options.onStage = (text) => (target.textContent = WORDS[text] ?? text);
 };
 
 function showError(error: unknown) {
   console.error(error);
-  const message = error instanceof PrivatePayError ? error.message : "Something went wrong. Try again.";
+  const message = error instanceof UmbuError ? error.message : "Something went wrong. Try again.";
   // The message is escaped by html().
   // nosemgrep: typescript.react.security.audit.react-unsanitized-method.react-unsanitized-method
   app.insertAdjacentHTML("beforeend", `<p class="error" data-testid="error">${html(message)}</p>`);
 }
 
 /** The recovery file opens this account in another browser: the wallet's seed and the app's own list. */
-const RECOVERY = "privatepay-recovery/1";
+const RECOVERY = "umbu-recovery/1";
 const randomHex = (size: number) => Buffer.from(crypto.getRandomValues(new Uint8Array(size))).toString("hex");
 function saveRecovery() {
   const saved = load()!;
@@ -110,7 +110,7 @@ function listenForRestore() {
   document.querySelector<HTMLInputElement>("[data-testid=restore]")!.addEventListener("change", async (event) => {
     const file = (event.target as HTMLInputElement).files?.[0];
     const restored = file && readRecovery(await file.text());
-    if (!restored) return showError(new PrivatePayError("NotRecoveryFile", "This is not a recovery file."));
+    if (!restored) return showError(new UmbuError("NotRecoveryFile", "This is not a recovery file."));
     save(restored);
     void route();
   });
@@ -285,7 +285,7 @@ async function renderVerify(bundle: ReceiptBundle) {
   app.innerHTML = `<h1>Proof of payment</h1><div class="card"><p class="muted" data-testid="verify-stage">Checking…</p></div>`;
   try {
     const spp = await import(/* @vite-ignore */ `${location.origin}/spp/js/index.js`);
-    const check = await PrivatePay.verifyReceipt({ service: SERVICE, spp, circuitsBaseUrl: `${location.origin}/spp/dist/circuits/` }, bundle);
+    const check = await Umbu.verifyReceipt({ service: SERVICE, spp, circuitsBaseUrl: `${location.origin}/spp/dist/circuits/` }, bundle);
     const { receipt, selective } = check;
     if (!receipt) {
       app.innerHTML = `<h1>Proof of payment</h1><div class="card"><p class="stage" data-testid="verify-result">This proof is not valid</p><p class="muted small">It was changed or was not issued by the network.</p></div>`;

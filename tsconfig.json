@@ -20,7 +20,7 @@
     ],
     "allowImportingTsExtensions": true,
     "paths": {
-      "@troqpay/privatepay": ["./packages/sdk/src/index.ts"]
+      "@umbufi/sdk": ["./packages/sdk/src/index.ts"]
     }
   },
   "include": [

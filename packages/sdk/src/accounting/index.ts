@@ -1,4 +1,4 @@
-// The accounting model of the PrivatePay Network's base: the DeFindex vault,
+// The accounting model of the Umbu network's base: the DeFindex vault,
 // its Blend strategy and the share pool, with the same integer roundings as
 // their contracts. Pure functions over plain data, no network.
 

@@ -67,7 +67,7 @@ function shapeOk(request) {
   if (!keys(request.payee, ["account", "name", "country"]) || !keys(request.settlement, ["pool", "asset"])) return false;
   const [code, issuer] = typeof request.currency === "string" ? request.currency.split(":") : [];
   return (
-    request.profile === "privatepay/1" &&
+    request.profile === "umbu/1" &&
     request.type === "payment-request" &&
     is(request.network, /^stellar:[a-z]+$/) &&
     is(request.member, /^[a-z0-9][a-z0-9-]{0,62}$/) &&

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/troqpay/private-yield/blob/main/packages/sdk/schemas/payment-request.schema.json",
-  "title": "PrivatePay Network signed payment request (privatepay/1)",
-  "description": "The payee signs \"privatepay/1:payment-request\\n\" + the request in RFC 8785 canonical JSON as a SEP-53 message. The request's id is the SHA-256 of that text. Every value is text. The schema checks the shape; the StrKey checksums, the signature and the validity window are checked in code (packages/sdk/src/requests).",
+  "$id": "https://github.com/umbufi/umbu/blob/main/packages/sdk/schemas/payment-request.schema.json",
+  "title": "Umbu signed payment request (umbu/1)",
+  "description": "The payee signs \"umbu/1:payment-request\\n\" + the request in RFC 8785 canonical JSON as a SEP-53 message. The request's id is the SHA-256 of that text. Every value is text. The schema checks the shape; the StrKey checksums, the signature and the validity window are checked in code (packages/sdk/src/requests).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -39,7 +39,7 @@
       ],
       "properties": {
         "profile": {
-          "const": "privatepay/1"
+          "const": "umbu/1"
         },
         "type": {
           "const": "payment-request"

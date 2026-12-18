@@ -1,6 +1,6 @@
 # SDK
 
-The SDK of the PrivatePay Network. It starts with the accounting model of the
+The SDK of the Umbu network. It starts with the accounting model of the
 testnet deployment: the DeFindex vault, its Blend strategy and the share pool
 of Stellar Private Payments, with the integer rounding of their contracts.
 Pure functions over plain data, no network and no keys.

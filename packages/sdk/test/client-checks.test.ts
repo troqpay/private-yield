@@ -3,18 +3,18 @@
 import { describe, expect, it } from "vitest";
 
 import { checkService, TESTNET } from "../src/client/deployment.ts";
-import { PrivatePayError } from "../src/client/errors.ts";
+import { UmbuError } from "../src/client/errors.ts";
 import { QUOTE_TOLERANCE_BPS, quoteProblem, sharesFor, toUnits } from "../src/requests/index.ts";
 import { readDeployment } from "../../../services/network/src/config.ts";
 
 const SERVICE = "https://network.example";
-const announced = { profiles: ["privatepay/1"], service: SERVICE, settlements: [TESTNET.settlement] };
+const announced = { profiles: ["umbu/1"], service: SERVICE, settlements: [TESTNET.settlement] };
 const codeOf = (run: () => unknown) => {
   try {
     run();
     return "ok";
   } catch (error) {
-    if (error instanceof PrivatePayError) return error.code;
+    if (error instanceof UmbuError) return error.code;
     throw error;
   }
 };
@@ -30,7 +30,7 @@ describe("the service a client talks to", () => {
   });
 
   it.each([
-    ["another profile", { profiles: ["privatepay/2"] }, "UnknownProfile"],
+    ["another profile", { profiles: ["umbu/2"] }, "UnknownProfile"],
     // A session proof made for this audience would open a session at the other service.
     ["another address", { service: "https://network.other" }, "WrongService"],
     ["no address", { service: "not a url" }, "WrongService"],

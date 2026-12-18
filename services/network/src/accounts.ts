@@ -97,11 +97,11 @@ export function accountRoutes({ db, deployment, audience }: AppParts, chain: Cha
 
   const wellKnown: Route = {
     method: "GET",
-    path: "/.well-known/privatepay.json",
+    path: "/.well-known/umbu.json",
     auth: false,
     handle: async () => ({
       body: {
-        profiles: ["privatepay/1"],
+        profiles: ["umbu/1"],
         networks: [deployment.settlement.network],
         service: audience,
         settlements: [deployment.settlement],

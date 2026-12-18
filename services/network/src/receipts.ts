@@ -1,7 +1,7 @@
 // The network receipt of a paid request (SPEC 4.8): what the auditor
 // confirmed, signed with the network's receipt key. Only the request's payee
 // and payer can fetch it; they share it as they see fit, and anyone checks it
-// with the key in /.well-known/privatepay.json.
+// with the key in /.well-known/umbu.json.
 import { type NetworkReceipt, RECEIPT_TYPE, signReceipt } from "../../../packages/sdk/src/receipts/index.ts";
 import { PROFILE, type SignedRequest } from "../../../packages/sdk/src/requests/index.ts";
 import type { MessageSigner } from "../../../packages/sdk/src/signing.ts";

@@ -21,7 +21,7 @@ import {
   signRequest,
 } from "../../src/requests/index.ts";
 
-const phrase = (text: string) => hash(Buffer.from(`privatepay test vector: ${text}`));
+const phrase = (text: string) => hash(Buffer.from(`umbu test vector: ${text}`));
 const key = (name: string) => Keypair.fromRawEd25519Seed(phrase(name));
 const contract = (name: string) => StrKey.encodeContract(phrase(name));
 
@@ -37,7 +37,7 @@ const payee = key("payee");
 const NOW = "2026-12-20T12:00:00Z";
 
 const base: PaymentRequest = {
-  profile: "privatepay/1",
+  profile: "umbu/1",
   type: "payment-request",
   network: TESTNET.network,
   member: "reference-client",
@@ -92,7 +92,7 @@ export async function buildVectors() {
     vector.id = requestId(request);
   }
   return {
-    profile: "privatepay/1",
+    profile: "umbu/1",
     description:
       "Payment request vectors. The signed text is `prefix` + the request in RFC 8785 canonical JSON; the id is its SHA-256 in hex; " +
       "the signature is Ed25519 over SHA-256(`sep53Prefix` + signed text) by payee.account (SEP-53). A verifier checks shape, " +

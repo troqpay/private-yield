@@ -61,7 +61,7 @@ describe("the network receipt route", () => {
     expect((await service.call("GET", `/v1/requests/${id}/receipt`, undefined, payee.token)).body.error).toBe("NotPaid");
     const commitment = await confirm();
 
-    const known = (await service.call("GET", "/.well-known/privatepay.json")).body;
+    const known = (await service.call("GET", "/.well-known/umbu.json")).body;
     expect(known.receipts.signer).toBe(signer.address);
     const forPayee = await service.call("GET", `/v1/requests/${id}/receipt`, undefined, payee.token);
     expect(forPayee.status).toBe(200);
@@ -92,7 +92,7 @@ describe("the network receipt route", () => {
 
     const keyless = await start(null);
     await keyless.confirm();
-    expect((await service.call("GET", "/.well-known/privatepay.json")).body.receipts.signer).toBeNull();
+    expect((await service.call("GET", "/.well-known/umbu.json")).body.receipts.signer).toBeNull();
     expect((await service.call("GET", `/v1/requests/${keyless.id}/receipt`, undefined, keyless.payee.token)).body.error).toBe("NoReceiptKey");
   });
 });

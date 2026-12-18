@@ -1,5 +1,5 @@
 {
-  "name": "privatepay-browser-check",
+  "name": "umbu-browser-check",
   "private": true,
   "type": "module",
   "description": "Opens the v2 pool in a real browser with the SPP SDK 0.5.0 and audits it with the view key.",

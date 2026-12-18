@@ -18,7 +18,7 @@ const issuer = Keypair.random();
 const REQUEST = "a".repeat(64);
 const COMMITMENT = `0x${"0".repeat(8)}${"1f".repeat(28)}`;
 const receipt = (): NetworkReceipt => ({
-  profile: "privatepay/1",
+  profile: "umbu/1",
   type: "payment-receipt",
   network: "stellar:testnet",
   request: REQUEST,

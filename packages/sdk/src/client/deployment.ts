@@ -5,7 +5,7 @@ import circuits from "../../../../deployments/testnet/v2/circuits.json" with { t
 import contracts from "../../../../deployments/testnet/v2/deployments.json" with { type: "json" };
 import network from "../../../../deployments/testnet/v2/network.json" with { type: "json" };
 import type { Settlement } from "../requests/index.ts";
-import { PrivatePayError } from "./errors.ts";
+import { UmbuError } from "./errors.ts";
 
 export interface NetworkDeployment {
   settlement: Settlement;
@@ -15,7 +15,7 @@ export interface NetworkDeployment {
   circuits: unknown;
 }
 
-/** The PrivatePay Network on Stellar Testnet, v2 (deployments/testnet/v2). */
+/** The Umbu network on Stellar Testnet, v2 (deployments/testnet/v2). */
 export const TESTNET: NetworkDeployment = {
   settlement: {
     network: "stellar:testnet",
@@ -27,7 +27,7 @@ export const TESTNET: NetworkDeployment = {
   circuits,
 };
 
-/** The part of /.well-known/privatepay.json a client checks before it trusts the service with anything. */
+/** The part of /.well-known/umbu.json a client checks before it trusts the service with anything. */
 export interface Announced {
   profiles: string[];
   service: string;
@@ -40,10 +40,10 @@ export interface Announced {
  * not settle in this deployment.
  */
 export function checkService(service: string, known: Announced, deployment: NetworkDeployment): void {
-  if (!known.profiles?.includes("privatepay/1")) throw new PrivatePayError("UnknownProfile", "the service does not speak privatepay/1");
+  if (!known.profiles?.includes("umbu/1")) throw new UmbuError("UnknownProfile", "the service does not speak umbu/1");
   if (!URL.canParse(known.service) || new URL(known.service).origin !== new URL(service).origin)
-    throw new PrivatePayError("WrongService", `the service at ${new URL(service).origin} says it is ${known.service}`);
+    throw new UmbuError("WrongService", `the service at ${new URL(service).origin} says it is ${known.service}`);
   const { network, currency, pool, asset } = deployment.settlement;
   const settles = known.settlements?.some((found) => found.network === network && found.currency === currency && found.pool === pool && found.asset === asset);
-  if (!settles) throw new PrivatePayError("WrongNetwork", "the service does not settle in the pool this SDK knows");
+  if (!settles) throw new UmbuError("WrongNetwork", "the service does not settle in the pool this SDK knows");
 }

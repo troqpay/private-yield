@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "PrivatePay Network service (testnet)",
+    "title": "Umbu network service (testnet)",
     "version": "0.1.0",
     "description": "Testnet only. Write routes act only for the account of the session: a body that names another account gets 403 NotYourAccount. Every error has the shape {error, message}."
   },
@@ -190,7 +190,7 @@
         }
       }
     },
-    "/.well-known/privatepay.json": {
+    "/.well-known/umbu.json": {
       "get": {
         "summary": "Profiles, networks, settlements and contracts this service works with",
         "responses": {
@@ -235,7 +235,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "https://github.com/troqpay/private-yield/blob/main/packages/sdk/schemas/payment-request.schema.json"
+                "$ref": "https://github.com/umbufi/umbu/blob/main/packages/sdk/schemas/payment-request.schema.json"
               }
             }
           }
@@ -497,7 +497,7 @@
     "/v1/requests/{id}/receipt": {
       "get": {
         "summary": "The network's signed receipt of a paid request, for its payee and payer",
-        "description": "What the auditor confirmed, signed as a SEP-53 message with the key in /.well-known/privatepay.json (receipts.signer). The signed text is \"privatepay/1:payment-receipt\\n\" followed by the receipt in canonical JSON (RFC 8785). The payee can add a selective-disclosure receipt of the same note, bound to the request by its purpose \"privatepay/1:payment-receipt:{id}\".",
+        "description": "What the auditor confirmed, signed as a SEP-53 message with the key in /.well-known/umbu.json (receipts.signer). The signed text is \"umbu/1:payment-receipt\\n\" followed by the receipt in canonical JSON (RFC 8785). The payee can add a selective-disclosure receipt of the same note, bound to the request by its purpose \"umbu/1:payment-receipt:{id}\".",
         "security": [
           {
             "session": []
@@ -903,7 +903,7 @@
           "signature"
         ],
         "additionalProperties": false,
-        "description": "The account signs \"privatepay/1:session\\n\" + the session in RFC 8785 canonical JSON as a SEP-53 message. issuedAt within 5 minutes of the service's clock; each nonce works once.",
+        "description": "The account signs \"umbu/1:session\\n\" + the session in RFC 8785 canonical JSON as a SEP-53 message. issuedAt within 5 minutes of the service's clock; each nonce works once.",
         "properties": {
           "session": {
             "type": "object",
@@ -1240,7 +1240,7 @@
             ],
             "properties": {
               "profile": {
-                "const": "privatepay/1"
+                "const": "umbu/1"
               },
               "type": {
                 "const": "payment-receipt"

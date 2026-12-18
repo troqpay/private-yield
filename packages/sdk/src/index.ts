@@ -1,4 +1,4 @@
-// The PrivatePay Network SDK.
+// The Umbu SDK.
 
 export * from "./accounting/index.ts";
 export * from "./requests/index.ts";

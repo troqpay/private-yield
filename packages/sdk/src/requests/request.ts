@@ -1,4 +1,4 @@
-// Signed payment requests (Integration Profile privatepay/1).
+// Signed payment requests (Integration Profile umbu/1).
 //
 // The payee signs the request with its Stellar account, as a SEP-53 message.
 // The signed text is PREFIX followed by the request in canonical JSON
@@ -12,9 +12,9 @@ import { Buffer } from "buffer";
 import { fromBase64Url, type MessageSigner, sha256, toBase64Url, verifyMessage } from "../signing.ts";
 import { canonicalize } from "./canonical.ts";
 
-export const PROFILE = "privatepay/1";
+export const PROFILE = "umbu/1";
 export const REQUEST_TYPE = "payment-request";
-export const PREFIX = "privatepay/1:payment-request\n";
+export const PREFIX = "umbu/1:payment-request\n";
 /** The longest a request can stay open. */
 export const MAX_VALIDITY_SECONDS = 30 * 24 * 60 * 60;
 /** How far ahead of the verifier's clock a request may be dated. */
@@ -121,7 +121,7 @@ function date(value: unknown, where: string): string {
 /** Checks the request's shape: every field present, as text, in its format. Throws Malformed. */
 export function checkRequest(value: unknown): PaymentRequest {
   const request = object(value, KEYS.request, "request");
-  text(request.profile, "profile", /^privatepay\/1$/);
+  text(request.profile, "profile", /^umbu\/1$/);
   text(request.type, "type", /^payment-request$/);
   text(request.network, "network", NETWORK, 64);
   text(request.member, "member", MEMBER, 63);

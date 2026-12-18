@@ -1,10 +1,10 @@
-// Payment receipts (Integration Profile privatepay/1, SPEC 4.8). Two receipts
+// Payment receipts (Integration Profile umbu/1, SPEC 4.8). Two receipts
 // settle a request, and both name it by its id:
 //
 // - The network receipt: the network signs, as a SEP-53 message, what its
 //   auditor confirmed: the request, the amount, the transaction and the note
 //   the payee received. Anyone checks it with the key the network announces
-//   in /.well-known/privatepay.json, with no account.
+//   in /.well-known/umbu.json, with no account.
 // - The selective receipt: the payee proves with the SPP selective-disclosure
 //   circuit that it owns that note and what it holds, revealing no other note.
 //   Anyone checks the proof against the pool. It stops verifying once the
@@ -20,7 +20,7 @@ import { PROFILE } from "../requests/request.ts";
 import { fromBase64Url, type MessageSigner, toBase64Url, verifyMessage } from "../signing.ts";
 
 export const RECEIPT_TYPE = "payment-receipt";
-export const RECEIPT_PREFIX = "privatepay/1:payment-receipt\n";
+export const RECEIPT_PREFIX = "umbu/1:payment-receipt\n";
 
 export interface NetworkReceipt {
   profile: typeof PROFILE;
@@ -126,7 +126,7 @@ export const DISCLOSURE_VK_HASHES: Record<string, string> = {
 };
 
 /** The purpose the selective proof binds: it ties the disclosure to one request. */
-export const disclosurePurpose = (request: string) => `privatepay/1:payment-receipt:${request}`;
+export const disclosurePurpose = (request: string) => `umbu/1:payment-receipt:${request}`;
 
 /** The pinned verifying-key hash for a selective receipt's circuit, or null. */
 export function disclosureVkHash(selective: unknown): string | null {

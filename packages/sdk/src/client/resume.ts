@@ -4,7 +4,7 @@
 // payment the auditor refused for being late is ever paid twice: on the next
 // try the SDK looks the transactions up and reports the one that paid, or pays
 // again when none did.
-import { PrivatePayError } from "./errors.ts";
+import { UmbuError } from "./errors.ts";
 
 /** Where the notes live: the page's localStorage by default. */
 export interface Journal {
@@ -34,7 +34,7 @@ export type Landing = "success" | "failed" | "missing" | "forgotten";
 /** A transaction with no time bound is given up five minutes after it was sent. */
 export const UNBOUNDED_WAIT_SECONDS = 300;
 
-export const journalKey = (account: string, request: string) => `privatepay:payment:${account}:${request}`;
+export const journalKey = (account: string, request: string) => `umbu:payment:${account}:${request}`;
 
 export function memoryJournal(): Journal {
   const items = new Map<string, string>();
@@ -66,7 +66,7 @@ export async function landedPayment(
       state = await look(sent);
     }
     if (state === "forgotten")
-      throw new PrivatePayError("PaymentUnknown", "this payment was sent too long ago to check; ask who was to receive it before paying again");
+      throw new UmbuError("PaymentUnknown", "this payment was sent too long ago to check; ask who was to receive it before paying again");
     if (state === "success") {
       landed += 1;
       last = sent.hash;

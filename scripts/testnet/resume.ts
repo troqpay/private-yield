@@ -37,7 +37,7 @@ const TROQPAY = hosted ? HOSTED.troqpay : "http://127.0.0.1:5181/";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const started = Date.now();
 const log = (who: string, text: string) => console.log(`${String(Math.round((Date.now() - started) / 1000)).padStart(4)} s  ${who}: ${text}`);
-const folder = mkdtempSync(join(tmpdir(), "privatepay-recovery-"));
+const folder = mkdtempSync(join(tmpdir(), "umbu-recovery-"));
 
 async function watch(who: string, page: Page) {
   page.on("pageerror", (error) => console.error(`${who} page error: ${error.message.slice(0, 300)}`));
@@ -131,7 +131,7 @@ try {
   await a.getByTestId("pay").click();
   await until("A", a, "[data-testid=error]", false);
   if (!blocked) throw new Error("A: the page failed before reporting the payment");
-  const journal = await a.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("privatepay:payment:")).map(([, value]) => JSON.parse(value)));
+  const journal = await a.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("umbu:payment:")).map(([, value]) => JSON.parse(value)));
   const sent: string[] = journal[0]?.sent.map((item: { hash: string }) => item.hash) ?? [];
   const lastSent = sent.at(-1);
   if (!lastSent) throw new Error("A: nothing was written down before the transfer");

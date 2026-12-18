@@ -1,9 +1,9 @@
 {
-  "name": "troqpay-private-yield",
+  "name": "umbu",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Private B2B payments that keep earning yield on Stellar: Stellar Private Payments over DeFindex vault shares (HackMeridian 2026).",
+  "description": "Umbu: private payments between businesses on Stellar Testnet, from a balance of DeFindex vault shares inside a Stellar Private Payments pool. Built by TroqPay.",
   "license": "Apache-2.0",
   "engines": {
     "node": ">=22.18"

@@ -1,8 +1,8 @@
-// The PrivatePay Network client for browsers: one object that signs in to the
+// The Umbu network client for browsers: one object that signs in to the
 // network service, funds a testnet account, activates private receiving,
 // creates and opens payment requests, and reads the protected balance.
 //
-//   const pay = await PrivatePay.connect({ service, member: "reference-client", wallet, spp, circuitsBaseUrl, databaseKey });
+//   const pay = await Umbu.connect({ service, member: "reference-client", wallet, spp, circuitsBaseUrl, databaseKey });
 //   await pay.activate();
 //   const { link } = await pay.requests.create({ amount: "250", reference: "INV-2031", expiresIn: 7 * 86400, payee });
 import { Address, Asset, Contract, nativeToScVal, Networks, rpc, Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
@@ -24,7 +24,7 @@ import {
 import type { Statement } from "../revenue/index.ts";
 import { proveSession } from "../session.ts";
 import { type Announced, checkService, type NetworkDeployment, TESTNET } from "./deployment.ts";
-import { PrivatePayError } from "./errors.ts";
+import { UmbuError } from "./errors.ts";
 import { type Journal, journalKey, landedPayment, memoryJournal, type PendingPayment } from "./resume.ts";
 import { relayedSigner, sppSigner, type Wallet } from "./wallet.ts";
 
@@ -95,14 +95,14 @@ const fieldNonce = () => `0x${(BigInt(`0x${randomHex(32)}`) % BN254).toString(16
 
 /** What the service announces, checked against the deployment the SDK knows. */
 async function announced(service: string, deployment: NetworkDeployment): Promise<Announced & { bootnode?: string | null; receipts?: { signer: string | null } }> {
-  const response = await fetch(new URL("/.well-known/privatepay.json", service));
-  if (!response.ok) throw new PrivatePayError("ServiceDown", `the service answered ${response.status}`);
+  const response = await fetch(new URL("/.well-known/umbu.json", service));
+  if (!response.ok) throw new UmbuError("ServiceDown", `the service answered ${response.status}`);
   const known = await response.json();
   checkService(service, known, deployment);
   return known;
 }
 
-export class PrivatePay {
+export class Umbu {
   readonly options: ConnectOptions;
   readonly settlement: Settlement;
   private readonly server: rpc.Server;
@@ -113,24 +113,24 @@ export class PrivatePay {
   private readonly receiptSigner: string | null;
   private token: { value: string; until: number } | null = null;
   private client: Awaited<ReturnType<SppModule["Client"]["new"]>> | null = null;
-  private account: Awaited<ReturnType<NonNullable<PrivatePay["client"]>["account"]>> | null = null;
+  private account: Awaited<ReturnType<NonNullable<Umbu["client"]>["account"]>> | null = null;
 
   private constructor(options: ConnectOptions, deployment: NetworkDeployment, receiptSigner: string | null) {
     this.options = options;
     this.settlement = deployment.settlement;
     this.receiptSigner = receiptSigner;
     this.deployment = deployment;
-    this.deployments = deployment.contracts as unknown as PrivatePay["deployments"];
+    this.deployments = deployment.contracts as unknown as Umbu["deployments"];
     this.circuits = deployment.circuits;
-    if (this.deployments.networkPassphrase !== Networks.TESTNET) throw new PrivatePayError("WrongNetwork", "this SDK runs on testnet only");
+    if (this.deployments.networkPassphrase !== Networks.TESTNET) throw new UmbuError("WrongNetwork", "this SDK runs on testnet only");
     this.server = new rpc.Server(this.deployments.rpcUrl);
     this.registry = this.deployments.public_key_registry;
   }
 
-  static async connect(options: ConnectOptions): Promise<PrivatePay> {
+  static async connect(options: ConnectOptions): Promise<Umbu> {
     const deployment = options.deployment ?? TESTNET;
     const known = await announced(options.service, deployment);
-    return new PrivatePay({ ...options, bootnodeUrl: options.bootnodeUrl ?? known.bootnode ?? undefined }, deployment, known.receipts?.signer ?? null);
+    return new Umbu({ ...options, bootnodeUrl: options.bootnodeUrl ?? known.bootnode ?? undefined }, deployment, known.receipts?.signer ?? null);
   }
 
   /**
@@ -144,9 +144,9 @@ export class PrivatePay {
     let receipt: NetworkReceipt | null = null;
     let problem: string | null = null;
     try {
-      if (!known.receipts?.signer) throw new PrivatePayError("NoReceiptKey", "this network does not sign receipts");
+      if (!known.receipts?.signer) throw new UmbuError("NoReceiptKey", "this network does not sign receipts");
       receipt = verifyNetworkReceipt(bundle.network, known.receipts.signer);
-      if (receipt.pool !== deployment.settlement.pool) throw new PrivatePayError("WrongPool", "the receipt is for another pool");
+      if (receipt.pool !== deployment.settlement.pool) throw new UmbuError("WrongPool", "the receipt is for another pool");
     } catch (error) {
       receipt = null;
       problem = (error as Error).message;
@@ -198,7 +198,7 @@ export class PrivatePay {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const answer = await response.json();
-    if (!response.ok) throw new PrivatePayError(answer.error ?? "Failed", answer.message ?? `${path} answered ${response.status}`);
+    if (!response.ok) throw new UmbuError(answer.error ?? "Failed", answer.message ?? `${path} answered ${response.status}`);
     return answer as T;
   }
 
@@ -206,7 +206,7 @@ export class PrivatePay {
   async fund(): Promise<void> {
     this.stage("Opening your account");
     const friendbot = await fetch(`https://friendbot.stellar.org/?addr=${this.address}`);
-    if (!friendbot.ok && !(await friendbot.text()).includes("createAccountAlreadyExist")) throw new PrivatePayError("FundingFailed", "Friendbot did not fund the account");
+    if (!friendbot.ok && !(await friendbot.text()).includes("createAccountAlreadyExist")) throw new UmbuError("FundingFailed", "Friendbot did not fund the account");
     this.stage("Adding test funds");
     const { envelope } = await this.call<{ envelope: string }>("POST", "/v1/faucet", {});
     const transaction = new Transaction(envelope, Networks.TESTNET);
@@ -214,21 +214,21 @@ export class PrivatePay {
     for (const operation of transaction.operations) {
       const own = (operation.source ?? transaction.source) === this.address;
       const fine = (operation.type === "changeTrust" && own) || (operation.type === "payment" && !own && operation.destination === this.address);
-      if (!fine || transaction.source === this.address) throw new PrivatePayError("FundingFailed", "the faucet sent a transaction this wallet will not sign");
+      if (!fine || transaction.source === this.address) throw new UmbuError("FundingFailed", "the faucet sent a transaction this wallet will not sign");
     }
     await this.send(await this.options.wallet.signTransaction(envelope, Networks.TESTNET));
   }
 
   private async send(envelope: string): Promise<string> {
     const sent = await this.server.sendTransaction(new Transaction(envelope, Networks.TESTNET));
-    if (sent.status === "ERROR") throw new PrivatePayError("Refused", "the network refused the transaction");
+    if (sent.status === "ERROR") throw new UmbuError("Refused", "the network refused the transaction");
     for (let attempt = 0; attempt < 30; attempt++) {
       const result = await this.server.getTransaction(sent.hash);
       if (result.status === rpc.Api.GetTransactionStatus.SUCCESS) return sent.hash;
-      if (result.status === rpc.Api.GetTransactionStatus.FAILED) throw new PrivatePayError("Failed", `transaction ${sent.hash} failed`);
+      if (result.status === rpc.Api.GetTransactionStatus.FAILED) throw new UmbuError("Failed", `transaction ${sent.hash} failed`);
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
-    throw new PrivatePayError("Timeout", `transaction ${sent.hash} not confirmed`);
+    throw new UmbuError("Timeout", `transaction ${sent.hash} not confirmed`);
   }
 
   /** The SPP SDK session for this wallet, opened once. */
@@ -267,7 +267,7 @@ export class PrivatePay {
   async activate(): Promise<Capabilities> {
     let now = await this.status();
     if (now.state === "admitted") return now;
-    if (now.state === "blocked") throw new PrivatePayError("Blocked", "this account cannot use the network");
+    if (now.state === "blocked") throw new UmbuError("Blocked", "this account cannot use the network");
     if (now.state === "missing") await this.fund();
     this.stage("Preparing your account");
     const account = await this.privacy();
@@ -306,9 +306,9 @@ export class PrivatePay {
     open: async (id: string) => {
       const view = await this.raw<{ id: string; status: string; request: unknown }>("GET", `/v1/requests/${id}`);
       const { id: checked, request } = verifyRequest(view.request, this.settlement);
-      if (checked !== id) throw new PrivatePayError("WrongRequest", "the service sent another request");
+      if (checked !== id) throw new UmbuError("WrongRequest", "the service sent another request");
       const payee = await capabilities(this.options.service, request.payee.account, { rpc: this.server, registry: this.registry });
-      if (payee.state !== "admitted") throw new PrivatePayError("PayeeNotReady", "the payee cannot receive private payments");
+      if (payee.state !== "admitted") throw new UmbuError("PayeeNotReady", "the payee cannot receive private payments");
       if (view.status === "paid") this.journal.removeItem(journalKey(this.address, id));
       return { id, status: view.status, request: request as PaymentRequest };
     },
@@ -350,9 +350,9 @@ export class PrivatePay {
     /** The network's signed receipt of a paid request; only its payee and payer get it. */
     network: async (id: string): Promise<SignedReceipt> => {
       const signed = await this.call<SignedReceipt>("GET", `/v1/requests/${id}/receipt`);
-      if (!this.receiptSigner) throw new PrivatePayError("NoReceiptKey", "this network does not sign receipts");
+      if (!this.receiptSigner) throw new UmbuError("NoReceiptKey", "this network does not sign receipts");
       verifyNetworkReceipt(signed, this.receiptSigner);
-      if (signed.receipt.request !== id) throw new PrivatePayError("WrongReceipt", "the service sent the receipt of another request");
+      if (signed.receipt.request !== id) throw new UmbuError("WrongReceipt", "the service sent the receipt of another request");
       return signed;
     },
 
@@ -363,13 +363,13 @@ export class PrivatePay {
      */
     share: async (id: string, verifyUrl: string): Promise<ReceiptBundle & { link: string }> => {
       const network = await this.receipts.network(id);
-      if (network.receipt.payee !== this.address) throw new PrivatePayError("NotThePayee", "only the payee can prove what it received");
+      if (network.receipt.payee !== this.address) throw new UmbuError("NotThePayee", "only the payee can prove what it received");
       const pool = await this.pool();
       const note = (await pool.notes()).find((candidate) => BigInt(candidate.id) === BigInt(network.receipt.commitment));
-      if (!note) throw new PrivatePayError("NoteNotFound", "this wallet does not hold the note that paid the request");
+      if (!note) throw new UmbuError("NoteNotFound", "this wallet does not hold the note that paid the request");
       const request = new this.options.spp.DisclosureRequest([note.id], "Anyone with this link", `0x${randomHex(16)}`, disclosurePurpose(id), fieldNonce());
       const disclosed = await pool.disclose(request);
-      if (!disclosed) throw new PrivatePayError("NotRegistered", "the account must be registered to prove a payment");
+      if (!disclosed) throw new UmbuError("NotRegistered", "the account must be registered to prove a payment");
       const bundle = { network, selective: disclosed.toJSON() };
       return { ...bundle, link: receiptLink(verifyUrl, bundle) };
     },
@@ -437,9 +437,9 @@ export class PrivatePay {
     }
     // The pool takes its fee on top of what it credits.
     const result = await pool.deposit(loose - (await pool.fee()));
-    if (result.status !== "ok") throw new PrivatePayError("TopUpFailed", result.message ?? `the deposit ended ${result.status}`);
+    if (result.status !== "ok") throw new UmbuError("TopUpFailed", result.message ?? `the deposit ended ${result.status}`);
     pool = await this.pool();
-    if ((await pool.balance()) < needed) throw new PrivatePayError("TopUpFailed", "the deposit did not show in the balance");
+    if ((await pool.balance()) < needed) throw new UmbuError("TopUpFailed", "the deposit did not show in the balance");
     return deposited;
   }
 
@@ -462,10 +462,10 @@ export class PrivatePay {
       await this.call("POST", `/v1/requests/${id}/payment`, { transaction });
       return sent;
     } catch (error) {
-      if (!(error instanceof PrivatePayError && error.code === "NotReserved")) throw error;
+      if (!(error instanceof UmbuError && error.code === "NotReserved")) throw error;
     }
     const { quote } = await this.call<{ quote: Quote }>("POST", `/v1/requests/${id}/quote`, { member: this.options.member });
-    if (BigInt(quote.shares) > BigInt(sent.shares)) throw new PrivatePayError("PaymentShort", "the payment sent is now worth less than the request; ask who you paid to confirm it");
+    if (BigInt(quote.shares) > BigInt(sent.shares)) throw new UmbuError("PaymentShort", "the payment sent is now worth less than the request; ask who you paid to confirm it");
     await this.call("POST", `/v1/requests/${id}/payment`, { transaction });
     return quote;
   }
@@ -499,15 +499,15 @@ export class PrivatePay {
   /** Refuses a quote that asks for more shares than the amount is worth at the vault's own price. */
   private async checkQuote(quote: Quote, amount: string): Promise<void> {
     const problem = quoteProblem(quote, amount, await vaultPrice(this.server, Networks.TESTNET, this.settlement.asset));
-    if (problem) throw new PrivatePayError("BadQuote", problem);
+    if (problem) throw new UmbuError("BadQuote", problem);
   }
 
   /** One payment of a request at a time in this browser, across tabs. */
   private exclusive<T>(id: string, run: () => Promise<T>): Promise<T> {
     const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
     if (!locks) return run();
-    return locks.request(`privatepay:pay:${this.address}:${id}`, { ifAvailable: true }, async (lock): Promise<T> => {
-      if (!lock) throw new PrivatePayError("PaymentInProgress", "this payment is being made in another tab");
+    return locks.request(`umbu:pay:${this.address}:${id}`, { ifAvailable: true }, async (lock): Promise<T> => {
+      if (!lock) throw new UmbuError("PaymentInProgress", "this payment is being made in another tab");
       return run();
     }) as Promise<T>;
   }
@@ -524,7 +524,7 @@ export class PrivatePay {
 
   private async payOnce(id: string): Promise<{ transaction: string; topUp: bigint; quote: Quote }> {
     const opened = await this.requests.open(id);
-    if (opened.status !== "open" && opened.status !== "paying") throw new PrivatePayError("NotPayable", `the request is ${opened.status}`);
+    if (opened.status !== "open" && opened.status !== "paying") throw new UmbuError("NotPayable", `the request is ${opened.status}`);
     const resumed = await this.resume(id);
     if (resumed) return resumed;
     this.stage("Checking the request");
@@ -560,7 +560,7 @@ export class PrivatePay {
       const result = await pool.transfer(opened.request.payee.account, BigInt(quote.shares));
       const transaction = result.hashes.at(-1);
       // What was written down stays: the next try looks it up before paying again.
-      if (result.status !== "ok" || !transaction) throw new PrivatePayError("PaymentFailed", result.message ?? `the transfer ended ${result.status}`);
+      if (result.status !== "ok" || !transaction) throw new UmbuError("PaymentFailed", result.message ?? `the transfer ended ${result.status}`);
       quote = await this.report(id, transaction, quote);
       this.stage("Paid");
       return { transaction, topUp, quote };

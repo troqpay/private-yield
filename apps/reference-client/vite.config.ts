@@ -8,7 +8,7 @@ import { ISOLATION, sppPlugin } from "../shared/spp-static.ts";
 export default defineConfig({
   root: import.meta.dirname,
   plugins: [sppPlugin()],
-  resolve: { alias: { "@troqpay/privatepay": resolve(import.meta.dirname, "..", "..", "packages", "sdk", "src", "index.ts") } },
+  resolve: { alias: { "@umbufi/sdk": resolve(import.meta.dirname, "..", "..", "packages", "sdk", "src", "index.ts") } },
   server: { host: "127.0.0.1", port: 5180, strictPort: true, headers: ISOLATION },
   preview: { host: "127.0.0.1", port: 5180, strictPort: true, headers: ISOLATION },
   build: { outDir: "dist", emptyOutDir: true, target: "es2022" },

@@ -1,7 +1,7 @@
 {
-  "profile": "privatepay/1",
+  "profile": "umbu/1",
   "description": "Payment request vectors. The signed text is `prefix` + the request in RFC 8785 canonical JSON; the id is its SHA-256 in hex; the signature is Ed25519 over SHA-256(`sep53Prefix` + signed text) by payee.account (SEP-53). A verifier checks shape, signature, then network, currency, pool and asset against `expect`, then the validity window at `now`.",
-  "prefix": "privatepay/1:payment-request\n",
+  "prefix": "umbu/1:payment-request\n",
   "sep53Prefix": "Stellar Signed Message:\n",
   "maxValiditySeconds": 2592000,
   "clockSkewSeconds": 300,
@@ -17,12 +17,12 @@
       "now": "2026-12-20T12:00:00Z",
       "signed": {
         "request": {
-          "profile": "privatepay/1",
+          "profile": "umbu/1",
           "type": "payment-request",
           "network": "stellar:testnet",
           "member": "reference-client",
           "payee": {
-            "account": "GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD",
+            "account": "GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF",
             "name": "Northwind Supply Ltd",
             "country": "DE"
           },
@@ -37,23 +37,23 @@
           "expiresAt": "2026-12-27T10:00:00Z",
           "nonce": "q3Jm0xV8cQ2aT5nL1wE7rA"
         },
-        "signature": "iA+5td8T/8nKs8fBKbZU12t03hT0FKksySBOLX3XGgYorvvxRYdr77EYQ6XEefd7hNHJil0L10ey64ZSOd0ACQ=="
+        "signature": "tXFUJY4uOkXIuiBF8fjeOtTlMBmq45/CR8GTybET7An0e7rY0GDCEIoXkFwZ2u1CLnGyBQ+gVPlFADyfg0hLAA=="
       },
       "result": "valid",
-      "signedText": "privatepay/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"privatepay/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
-      "id": "387815708ae27022e9a25f46f2c118bb64c4ba7c2d9b5ae9d24f0b205d2b4969"
+      "signedText": "umbu/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"umbu/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
+      "id": "b2c9a070b61e1363921ed73daa1585dcfc107eed30a426efee029cfe3d31a1d8"
     },
     {
       "name": "amount changed after signing",
       "now": "2026-12-20T12:00:00Z",
       "signed": {
         "request": {
-          "profile": "privatepay/1",
+          "profile": "umbu/1",
           "type": "payment-request",
           "network": "stellar:testnet",
           "member": "reference-client",
           "payee": {
-            "account": "GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD",
+            "account": "GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF",
             "name": "Northwind Supply Ltd",
             "country": "DE"
           },
@@ -68,23 +68,23 @@
           "expiresAt": "2026-12-27T10:00:00Z",
           "nonce": "q3Jm0xV8cQ2aT5nL1wE7rA"
         },
-        "signature": "iA+5td8T/8nKs8fBKbZU12t03hT0FKksySBOLX3XGgYorvvxRYdr77EYQ6XEefd7hNHJil0L10ey64ZSOd0ACQ=="
+        "signature": "tXFUJY4uOkXIuiBF8fjeOtTlMBmq45/CR8GTybET7An0e7rY0GDCEIoXkFwZ2u1CLnGyBQ+gVPlFADyfg0hLAA=="
       },
       "result": "BadSignature",
-      "signedText": "privatepay/1:payment-request\n{\"amount\":\"2500.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"privatepay/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
-      "id": "750c8d2f6a6375acef828707f16a74a2b17bbbd198f98ab3607f035961bb77b5"
+      "signedText": "umbu/1:payment-request\n{\"amount\":\"2500.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"umbu/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
+      "id": "37f1e2f4b0e0629d649ba97374bb9d8c836a502c7ca9da4869b97d32b11723d1"
     },
     {
       "name": "signed by another account",
       "now": "2026-12-20T12:00:00Z",
       "signed": {
         "request": {
-          "profile": "privatepay/1",
+          "profile": "umbu/1",
           "type": "payment-request",
           "network": "stellar:testnet",
           "member": "reference-client",
           "payee": {
-            "account": "GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD",
+            "account": "GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF",
             "name": "Northwind Supply Ltd",
             "country": "DE"
           },
@@ -99,23 +99,23 @@
           "expiresAt": "2026-12-27T10:00:00Z",
           "nonce": "q3Jm0xV8cQ2aT5nL1wE7rA"
         },
-        "signature": "6+AmP68LVErpQEqIajR+cL5JDkBz2hsG4ty7MmN9R7QfKcyEOQYfcvMoyhhBQMXuEzbHxA7JUbafqLjTehdlCg=="
+        "signature": "rbVMePnM/8t96VwpX8eGAg1BOl27MPDMRmzMdbm4+pYhq9XT12baHjYgHQtpuSCwbglI5aaE4FTq/bkWFOujBA=="
       },
       "result": "BadSignature",
-      "signedText": "privatepay/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"privatepay/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
-      "id": "387815708ae27022e9a25f46f2c118bb64c4ba7c2d9b5ae9d24f0b205d2b4969"
+      "signedText": "umbu/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"umbu/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
+      "id": "b2c9a070b61e1363921ed73daa1585dcfc107eed30a426efee029cfe3d31a1d8"
     },
     {
       "name": "expired",
       "now": "2026-12-27T10:00:00Z",
       "signed": {
         "request": {
-          "profile": "privatepay/1",
+          "profile": "umbu/1",
           "type": "payment-request",
           "network": "stellar:testnet",
           "member": "reference-client",
           "payee": {
-            "account": "GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD",
+            "account": "GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF",
             "name": "Northwind Supply Ltd",
             "country": "DE"
           },
@@ -130,23 +130,23 @@
           "expiresAt": "2026-12-27T10:00:00Z",
           "nonce": "q3Jm0xV8cQ2aT5nL1wE7rA"
         },
-        "signature": "iA+5td8T/8nKs8fBKbZU12t03hT0FKksySBOLX3XGgYorvvxRYdr77EYQ6XEefd7hNHJil0L10ey64ZSOd0ACQ=="
+        "signature": "tXFUJY4uOkXIuiBF8fjeOtTlMBmq45/CR8GTybET7An0e7rY0GDCEIoXkFwZ2u1CLnGyBQ+gVPlFADyfg0hLAA=="
       },
       "result": "Expired",
-      "signedText": "privatepay/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"privatepay/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
-      "id": "387815708ae27022e9a25f46f2c118bb64c4ba7c2d9b5ae9d24f0b205d2b4969"
+      "signedText": "umbu/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"umbu/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
+      "id": "b2c9a070b61e1363921ed73daa1585dcfc107eed30a426efee029cfe3d31a1d8"
     },
     {
       "name": "another network",
       "now": "2026-12-20T12:00:00Z",
       "signed": {
         "request": {
-          "profile": "privatepay/1",
+          "profile": "umbu/1",
           "type": "payment-request",
           "network": "stellar:pubnet",
           "member": "reference-client",
           "payee": {
-            "account": "GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD",
+            "account": "GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF",
             "name": "Northwind Supply Ltd",
             "country": "DE"
           },
@@ -161,23 +161,23 @@
           "expiresAt": "2026-12-27T10:00:00Z",
           "nonce": "q3Jm0xV8cQ2aT5nL1wE7rA"
         },
-        "signature": "ra9MluQe7ltsooGg7ijZu+x3b7bbzrN8nNZewl1yX4H8HNNXYK52Cm/EYuNgs8ZI/in/7i7gUEOjS9+0e6xFBA=="
+        "signature": "G04fKduZa0Cei5TD+9lzzG14RENQJ3cJdvF+9T4V574uDLzmQVxHFF8QyWyyHO0q4XeevoXIzvdy9wf9oM6YBA=="
       },
       "result": "WrongNetwork",
-      "signedText": "privatepay/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:pubnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"privatepay/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
-      "id": "82cb9ce5bb9a18e0fc16305d0e571a0283c4f0e4bfea69b153975ee8542ea9d9"
+      "signedText": "umbu/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:pubnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"umbu/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
+      "id": "55313e08b96e54dc1a648c9b23997c57e2f2c77dc1a1fd0c21d40ca218543d52"
     },
     {
       "name": "another currency",
       "now": "2026-12-20T12:00:00Z",
       "signed": {
         "request": {
-          "profile": "privatepay/1",
+          "profile": "umbu/1",
           "type": "payment-request",
           "network": "stellar:testnet",
           "member": "reference-client",
           "payee": {
-            "account": "GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD",
+            "account": "GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF",
             "name": "Northwind Supply Ltd",
             "country": "DE"
           },
@@ -192,30 +192,30 @@
           "expiresAt": "2026-12-27T10:00:00Z",
           "nonce": "q3Jm0xV8cQ2aT5nL1wE7rA"
         },
-        "signature": "tyuiwJb2xaftvX6uAjG61ohExknpFe7vLHHzkZeXcBtD2vMcdXLprf0V+7MmrBwJk/MVthvmdgpYDgCb0BNUAw=="
+        "signature": "AQ+HrkJsvfb54Pj+UzYPdL6R2H65iY0GIXKnmPzciv7XWWiVjeqlCmZbZRPJNEVYEsM1/uAN/CeohZlLKZJRBg=="
       },
       "result": "WrongCurrency",
-      "signedText": "privatepay/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"privatepay/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
-      "id": "29440373d1b28c035e4fecc76ca83e04da2754701f02d71ecd5a395f2cd0b075"
+      "signedText": "umbu/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"umbu/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
+      "id": "e512ac61d193c04c84f253d709c23859d27a83f84bff28a7a4dbbbb5ce41cc9f"
     },
     {
       "name": "another pool",
       "now": "2026-12-20T12:00:00Z",
       "signed": {
         "request": {
-          "profile": "privatepay/1",
+          "profile": "umbu/1",
           "type": "payment-request",
           "network": "stellar:testnet",
           "member": "reference-client",
           "payee": {
-            "account": "GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD",
+            "account": "GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF",
             "name": "Northwind Supply Ltd",
             "country": "DE"
           },
           "amount": "250.0000000",
           "currency": "USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",
           "settlement": {
-            "pool": "CD4NIVW4HZ42A7X6F5TPFNPYEERPU62TA336M6JSGV3Z63LPGORYVPAQ",
+            "pool": "CA7C2YSNI227LRRQZPJXKJQ2N44ZRN6UHMKMYXX666S7VPX6SKLOFMA3",
             "asset": "CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B"
           },
           "reference": "INV-2031",
@@ -223,23 +223,23 @@
           "expiresAt": "2026-12-27T10:00:00Z",
           "nonce": "q3Jm0xV8cQ2aT5nL1wE7rA"
         },
-        "signature": "1RezTcl7YnvJvrW3KQ3st2nVvDxlm/0qCrQrTx/fqrgDXIPBCrHagz5eMqAjpi9KO2v2RjXwNaWhSz11X7qxBA=="
+        "signature": "nVCz7fP6i1/IGXJ68d3vh5oqYxqMZrbn0CEdzRGx8298AdF2w3nlpghrhDy/PwddMd/wnruMvp/K8ExXrCTqDg=="
       },
       "result": "WrongPool",
-      "signedText": "privatepay/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"privatepay/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CD4NIVW4HZ42A7X6F5TPFNPYEERPU62TA336M6JSGV3Z63LPGORYVPAQ\"},\"type\":\"payment-request\"}",
-      "id": "b4264dc14acd1ddff1bc5ebecd2e4c063ea5d835ac48d6443e9a4bdb1ac99c4a"
+      "signedText": "umbu/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"umbu/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CA7C2YSNI227LRRQZPJXKJQ2N44ZRN6UHMKMYXX666S7VPX6SKLOFMA3\"},\"type\":\"payment-request\"}",
+      "id": "daf4bee22ffbef3128652ffa77f0f7e8846ac69d9ca7af4fca31ebaf12c9ae65"
     },
     {
       "name": "another share",
       "now": "2026-12-20T12:00:00Z",
       "signed": {
         "request": {
-          "profile": "privatepay/1",
+          "profile": "umbu/1",
           "type": "payment-request",
           "network": "stellar:testnet",
           "member": "reference-client",
           "payee": {
-            "account": "GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD",
+            "account": "GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF",
             "name": "Northwind Supply Ltd",
             "country": "DE"
           },
@@ -247,30 +247,30 @@
           "currency": "USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",
           "settlement": {
             "pool": "CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ",
-            "asset": "CCSV3AIMQWTN2Q77SZXZ2P56EIQJBPRV6HBWBK3NQB4RY32LY2XF2YZV"
+            "asset": "CCNPEXVJVNURYYHG32HL3AAI6VYYPFTZ7H3BRQWCQUNMI7MVHRH3LX2U"
           },
           "reference": "INV-2031",
           "createdAt": "2026-12-20T10:00:00Z",
           "expiresAt": "2026-12-27T10:00:00Z",
           "nonce": "q3Jm0xV8cQ2aT5nL1wE7rA"
         },
-        "signature": "QSpoyVsLzlcrPjTMBkM2NNp3RtL+GMiGl1VDhC5KTe8cpN695xeJLKdom6u6WgE0rcL4hOZL1qTqY+EZ0C/HDA=="
+        "signature": "TU11DeyILAZC0Y6p3X7oipBd4sTOPiaiFtGf19nflocJ1DoE6HhG3hDP/y8BgJ3S+MRB4uQOcocCRukpn2XHDQ=="
       },
       "result": "WrongAsset",
-      "signedText": "privatepay/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"privatepay/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCSV3AIMQWTN2Q77SZXZ2P56EIQJBPRV6HBWBK3NQB4RY32LY2XF2YZV\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
-      "id": "8e198cc0140443472d8e7bb8f5525a520842c1c36ee0a29ad45c8536e69882eb"
+      "signedText": "umbu/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"umbu/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCNPEXVJVNURYYHG32HL3AAI6VYYPFTZ7H3BRQWCQUNMI7MVHRH3LX2U\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
+      "id": "4a615dcbc378ff11847ec55b50603bcde11a5cad38fcdcf500cc3fd28e91696e"
     },
     {
       "name": "open for 31 days",
       "now": "2026-12-20T12:00:00Z",
       "signed": {
         "request": {
-          "profile": "privatepay/1",
+          "profile": "umbu/1",
           "type": "payment-request",
           "network": "stellar:testnet",
           "member": "reference-client",
           "payee": {
-            "account": "GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD",
+            "account": "GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF",
             "name": "Northwind Supply Ltd",
             "country": "DE"
           },
@@ -285,23 +285,23 @@
           "expiresAt": "2027-01-20T10:00:00Z",
           "nonce": "q3Jm0xV8cQ2aT5nL1wE7rA"
         },
-        "signature": "ZZU3JLZqQtZrk2z7JCurWA4fx2LHqz85QtAsikbjh81mFa5nqUAK+vhi1EKPBtsZuobdWISrq5iNVXsP2YX+Bg=="
+        "signature": "ff5fCiiQpHoQw5vNFcIZhDeBpy2C0cnRV7giV0CosLAIihEb10IP3ad2dB0PxToUCsJISPY+bUULT6YSk8CwBQ=="
       },
       "result": "TooLong",
-      "signedText": "privatepay/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2027-01-20T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"privatepay/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
-      "id": "6b5534b42c36167291758b715fa0da975b0a7cbc4ab6244ee912caf660fbb64e"
+      "signedText": "umbu/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T10:00:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2027-01-20T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"umbu/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
+      "id": "f69ecb4b803771a17f101aef3c85fd3c268862e43644ed38cec4daf9ad8a7b89"
     },
     {
       "name": "dated in the future",
       "now": "2026-12-20T12:00:00Z",
       "signed": {
         "request": {
-          "profile": "privatepay/1",
+          "profile": "umbu/1",
           "type": "payment-request",
           "network": "stellar:testnet",
           "member": "reference-client",
           "payee": {
-            "account": "GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD",
+            "account": "GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF",
             "name": "Northwind Supply Ltd",
             "country": "DE"
           },
@@ -316,23 +316,23 @@
           "expiresAt": "2026-12-27T10:00:00Z",
           "nonce": "q3Jm0xV8cQ2aT5nL1wE7rA"
         },
-        "signature": "PXCSKgG3OTk+bP93DQn1WT9VGoCWphxm3IVYOqrfqBt3PjP6Kwn5Dml39i2nsWPbHFMM3h8ApGaCLAwrscOMAg=="
+        "signature": "ShgFxP4/z+JIwggH7Gl9JqOxa67IUzT27r89V8/q6ZsV970wSSPINv4/7k6grVYBAkIERNZc4onWKd1T32N6DQ=="
       },
       "result": "NotYetValid",
-      "signedText": "privatepay/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T12:10:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"privatepay/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
-      "id": "2eeb7cda6cb744e14da214e36d35abc8302d4a932c7e2863b70d6874136f2cc5"
+      "signedText": "umbu/1:payment-request\n{\"amount\":\"250.0000000\",\"createdAt\":\"2026-12-20T12:10:00Z\",\"currency\":\"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56\",\"expiresAt\":\"2026-12-27T10:00:00Z\",\"member\":\"reference-client\",\"network\":\"stellar:testnet\",\"nonce\":\"q3Jm0xV8cQ2aT5nL1wE7rA\",\"payee\":{\"account\":\"GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF\",\"country\":\"DE\",\"name\":\"Northwind Supply Ltd\"},\"profile\":\"umbu/1\",\"reference\":\"INV-2031\",\"settlement\":{\"asset\":\"CCJYJ2W62XUYFDIFDUUBXBV2R3ULSTDAIOHPFVD3OZIO6QKZLJ3WH47B\",\"pool\":\"CDOZ5P345JQYNLSHJSM7FLCSHSPWPIMMQSZGSLOQKYCYSPEFIZZ5SLAQ\"},\"type\":\"payment-request\"}",
+      "id": "40dcb56bb02a7515a4befb027e6eb8f0dff5171222088a7b466d10975038c26b"
     },
     {
       "name": "amount as a number",
       "now": "2026-12-20T12:00:00Z",
       "signed": {
         "request": {
-          "profile": "privatepay/1",
+          "profile": "umbu/1",
           "type": "payment-request",
           "network": "stellar:testnet",
           "member": "reference-client",
           "payee": {
-            "account": "GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD",
+            "account": "GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF",
             "name": "Northwind Supply Ltd",
             "country": "DE"
           },
@@ -347,7 +347,7 @@
           "expiresAt": "2026-12-27T10:00:00Z",
           "nonce": "q3Jm0xV8cQ2aT5nL1wE7rA"
         },
-        "signature": "iA+5td8T/8nKs8fBKbZU12t03hT0FKksySBOLX3XGgYorvvxRYdr77EYQ6XEefd7hNHJil0L10ey64ZSOd0ACQ=="
+        "signature": "tXFUJY4uOkXIuiBF8fjeOtTlMBmq45/CR8GTybET7An0e7rY0GDCEIoXkFwZ2u1CLnGyBQ+gVPlFADyfg0hLAA=="
       },
       "result": "Malformed"
     },
@@ -356,12 +356,12 @@
       "now": "2026-12-20T12:00:00Z",
       "signed": {
         "request": {
-          "profile": "privatepay/1",
+          "profile": "umbu/1",
           "type": "payment-request",
           "network": "stellar:testnet",
           "member": "reference-client",
           "payee": {
-            "account": "GCWT62GUJAWAIXEFZOWSHPURJAZOLO6GUVP47CC7TBHARTGBE7T7OWGD",
+            "account": "GDMOIKWUN5FRPQGLWDL77A7P56U2YP7WH3PCMQ65LYI4EJZHBSOXBBNF",
             "name": "Northwind Supply Ltd",
             "country": "DE"
           },
@@ -377,7 +377,7 @@
           "nonce": "q3Jm0xV8cQ2aT5nL1wE7rA",
           "memo": "x"
         },
-        "signature": "iA+5td8T/8nKs8fBKbZU12t03hT0FKksySBOLX3XGgYorvvxRYdr77EYQ6XEefd7hNHJil0L10ey64ZSOd0ACQ=="
+        "signature": "tXFUJY4uOkXIuiBF8fjeOtTlMBmq45/CR8GTybET7An0e7rY0GDCEIoXkFwZ2u1CLnGyBQ+gVPlFADyfg0hLAA=="
       },
       "result": "Malformed"
     }
