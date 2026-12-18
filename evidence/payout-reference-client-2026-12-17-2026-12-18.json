@@ -1,0 +1,202 @@
+{
+  "service": "https://network-testnet.up.railway.app",
+  "member": "reference-client",
+  "account": "GDG6EKWNI5X243LN52LXWEGAW4MV4272V7WHQLPIDLEXRDUT635QUK36",
+  "paid": "380000",
+  "transactions": [
+    {
+      "step": "pp-fees pays reference-client 380000 vault share units",
+      "hash": "6ef4b58a8918e2e7baf7c93349a59a970dd69fb47d87f70316acec40d9edc27c"
+    }
+  ],
+  "statement": {
+    "member": "reference-client",
+    "from": "2026-12-17T21:58:11.496Z",
+    "to": "2026-12-18T21:45:39.744Z",
+    "rules": [
+      "2026-12-17"
+    ],
+    "payments": [
+      {
+        "request": "25297e0acd30b4fe66ff07816f2c8e58d079bc209434c5bb55f91a6adf0d8e84",
+        "transaction": "2b17f388a70dcd9e38f5cb2fc7ff8a17fbaebddb60d52572ae709dbcde2dcf29",
+        "payeeMember": "reference-client",
+        "payerMember": "troqpay",
+        "amount": "250.0000000",
+        "shares": "2499687839",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-17T22:14:16Z",
+        "role": "payee",
+        "memberPart": "20000"
+      },
+      {
+        "request": "8c90d6c9d3bc0388e19cf64480f9b269f0c2cc2c43c1ba6370b1ac6e864c0b84",
+        "transaction": "aa741bd0204e6d89623b3680d47dd00c7881c588d3a3b8695aad72692cadca95",
+        "payeeMember": "reference-client",
+        "payerMember": "troqpay",
+        "amount": "100.0000000",
+        "shares": "999874896",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-17T22:15:08Z",
+        "role": "payee",
+        "memberPart": "20000"
+      },
+      {
+        "request": "60b47d724952120a1f1ec19a340113c242b5d705a7341c488f6a4d1799ebf0c1",
+        "transaction": "12cae624c3ff8e39b4d6ae410a4be05f8c52186187c6d63a90fd47fa2da850b2",
+        "payeeMember": "reference-client",
+        "payerMember": "troqpay",
+        "amount": "250.0000000",
+        "shares": "2499663362",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-17T22:51:55Z",
+        "role": "payee",
+        "memberPart": "20000"
+      },
+      {
+        "request": "a16fad42b78e40b33909518f6c60ed08cd714f14dbad5437afe5874f6b996109",
+        "transaction": "3be09c7a4e66d642dd1d151f7fc0d66b2303dd967bc406a40fa4e2bd3f839b09",
+        "payeeMember": "troqpay",
+        "payerMember": "reference-client",
+        "amount": "100.0000000",
+        "shares": "999865070",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-17T22:53:08Z",
+        "role": "payer",
+        "memberPart": "40000"
+      },
+      {
+        "request": "08dd5c329cfddbc0347dbbb341d5d5f153b27b1cd97244ec17e98f1e97e7b760",
+        "transaction": "2e2ff502558ec488afa253097d915593b75fa81a50047460ffc7b1dae0f485ef",
+        "payeeMember": "reference-client",
+        "payerMember": "troqpay",
+        "amount": "250.0000000",
+        "shares": "2499661085",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-17T22:55:36Z",
+        "role": "payee",
+        "memberPart": "20000"
+      },
+      {
+        "request": "b11e216666cf307bde95fa1d8e1fdf65294ed09e03a8cfeea77caf97eedbe253",
+        "transaction": "774dd42ff9d686c92263f330c694736e005b3d90306783cf59a94fe65c6ded59",
+        "payeeMember": "reference-client",
+        "payerMember": "troqpay",
+        "amount": "100.0000000",
+        "shares": "999864182",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-17T22:56:28Z",
+        "role": "payee",
+        "memberPart": "20000"
+      },
+      {
+        "request": "a2fe1343f3f4459f7ec7d6be259b2a352e31e426355363e451116c81e9d41333",
+        "transaction": "8c09ba326a6178e2fe15c645be9f142567e628a9e808b1ceb024ff411656d471",
+        "payeeMember": "reference-client",
+        "payerMember": "troqpay",
+        "amount": "250.0000000",
+        "shares": "2498941094",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-18T17:51:49Z",
+        "role": "payee",
+        "memberPart": "20000"
+      },
+      {
+        "request": "cfe5dce7bc0530d0825f88cc897624507e082e3f9cb6a1208a753b58bbd9495d",
+        "transaction": "22c316c0cadd69e063dfa9ac869c0f306b40f81af8055a048ccd71c28e6e7cfb",
+        "payeeMember": "troqpay",
+        "payerMember": "reference-client",
+        "amount": "100.0000000",
+        "shares": "999576121",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-18T17:53:02Z",
+        "role": "payer",
+        "memberPart": "40000"
+      },
+      {
+        "request": "952634c31ef6b3d1575b678fa7785d319ed017bfe48e962bfaefadce6ebd966e",
+        "transaction": "c255ffbb43071864cf313f4ddfa1b01813b80f7565dc4f23894cda093ff884e2",
+        "payeeMember": "reference-client",
+        "payerMember": "troqpay",
+        "amount": "250.0000000",
+        "shares": "2498875386",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-18T19:18:27Z",
+        "role": "payee",
+        "memberPart": "20000"
+      },
+      {
+        "request": "1d9fdd1fb4b19e55f622db2ffdd29263ef83c272b874f4634e19a68a44828619",
+        "transaction": "862b009985c4a39730fbc6d0cea266b4ec106cfd648980b44a2f3c10112b87f4",
+        "payeeMember": "troqpay",
+        "payerMember": "reference-client",
+        "amount": "100.0000000",
+        "shares": "999549730",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-18T19:20:01Z",
+        "role": "payer",
+        "memberPart": "40000"
+      },
+      {
+        "request": "d1aedcaad773c5792248709eb6e4a701ce68b6c2a549274040fb14ddf0835582",
+        "transaction": "421b7d71ad423ba4a64d76148acdb5cb3e50bbe06a3981f8ec364ffa856c4d65",
+        "payeeMember": "reference-client",
+        "payerMember": "reference-client",
+        "amount": "25.0000000",
+        "shares": "249878337",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-18T21:14:02Z",
+        "role": "both",
+        "memberPart": "60000"
+      },
+      {
+        "request": "5a6cbfc9accd64d4f823aa3b7f56ff65310084901d0f33f4215442672c2cd191",
+        "transaction": "641320764f4a9e67367bcde670cc450e1ae139aeb053465e1ae7103a29a72a14",
+        "payeeMember": "reference-client",
+        "payerMember": "troqpay",
+        "amount": "250.0000000",
+        "shares": "2498761058",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-18T21:41:58Z",
+        "role": "payee",
+        "memberPart": "20000"
+      },
+      {
+        "request": "ef936a96fe0455ac8525fb67216bb031f61816d521fe38b5d2aae077ef746245",
+        "transaction": "1474bcf65285c356275b840d9a7d1dc0efd57f79af693c8ff87f02da227e7b83",
+        "payeeMember": "troqpay",
+        "payerMember": "reference-client",
+        "amount": "100.0000000",
+        "shares": "999504110",
+        "poolFee": "100000",
+        "rules": "2026-12-17",
+        "confirmedAt": "2026-12-18T21:43:21Z",
+        "role": "payer",
+        "memberPart": "40000"
+      }
+    ],
+    "totals": {
+      "payments": 13,
+      "poolFees": "1300000",
+      "memberPart": "380000"
+    },
+    "vaultFee": {
+      "memberShareSeconds": "872960344597828",
+      "poolShareSeconds": "3709833613011637",
+      "memberWeight": 5000,
+      "fractionBps": 1176
+    }
+  }
+}

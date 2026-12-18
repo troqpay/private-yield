@@ -268,5 +268,15 @@
     "step": "pay reference-client its part of the pool fees",
     "hash": "546094e28232ebcaf145a415057f09b4f9c80975bd463f2f04ce6077c3bf9f2e",
     "at": "2026-12-17T21:58:15.874Z"
+  },
+  {
+    "step": "pay troqpay its part of the pool fees",
+    "hash": "d96b4c8b0ac583ca6032ea94248428cdc852a4ce8b5c95e796172ab16e221713",
+    "at": "2026-12-18T21:45:35.769Z"
+  },
+  {
+    "step": "pay reference-client its part of the pool fees",
+    "hash": "6ef4b58a8918e2e7baf7c93349a59a970dd69fb47d87f70316acec40d9edc27c",
+    "at": "2026-12-18T21:45:46.817Z"
   }
 ]
