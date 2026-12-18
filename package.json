@@ -14,6 +14,8 @@
     "check": "npm test && npm run typecheck && npm run build && npm run build:apps",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "sdk:build": "node packages/sdk/scripts/build.mjs",
+    "sdk:pack-check": "node packages/sdk/scripts/pack-check.mjs",
     "smoke": "node scripts/smoke.mjs",
     "smoke:transactional": "node scripts/smoke.mjs --transact --ephemeral",
     "reconcile": "node scripts/testnet/reconcile.ts",

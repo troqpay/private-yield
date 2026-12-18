@@ -1,11 +1,9 @@
 // The deployment this SDK settles in. It ships with the SDK instead of coming
 // from the network service: the wallet signs calls to these contracts, so a
 // service that answered with others could take the account's money.
-import circuits from "../../../../deployments/testnet/v2/circuits.json" with { type: "json" };
-import contracts from "../../../../deployments/testnet/v2/deployments.json" with { type: "json" };
-import network from "../../../../deployments/testnet/v2/network.json" with { type: "json" };
 import type { Settlement } from "../requests/index.ts";
 import { UmbuError } from "./errors.ts";
+import { circuits, contracts, usdc } from "./testnet-v2.ts";
 
 export interface NetworkDeployment {
   settlement: Settlement;
@@ -19,7 +17,7 @@ export interface NetworkDeployment {
 export const TESTNET: NetworkDeployment = {
   settlement: {
     network: "stellar:testnet",
-    currency: `${network.usdc.code}:${network.usdc.issuer}`,
+    currency: `${usdc.code}:${usdc.issuer}`,
     pool: contracts.pools[0].poolContractId,
     asset: contracts.pools[0].tokenContractId,
   },

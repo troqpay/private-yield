@@ -10,10 +10,10 @@ export const SEP53_PREFIX = "Stellar Signed Message:\n";
 /** Signs a SEP-53 message and returns the signature in base64, as Freighter's signMessage does. */
 export type MessageSigner = (message: string) => Promise<string>;
 
-export const sha256 = (data: string | Uint8Array) => hash(typeof data === "string" ? Buffer.from(data, "utf8") : Buffer.from(data));
+export const sha256 = (data: string | Uint8Array): Buffer => hash(typeof data === "string" ? Buffer.from(data, "utf8") : Buffer.from(data));
 
 /** SEP-53 digest of a message: what the account's key actually signs. */
-export const sep53Digest = (message: string) => sha256(Buffer.concat([Buffer.from(SEP53_PREFIX), Buffer.from(message)]));
+export const sep53Digest = (message: string): Buffer => sha256(Buffer.concat([Buffer.from(SEP53_PREFIX), Buffer.from(message)]));
 
 /** A SEP-53 signer over a local key, for servers, scripts and tests. Wallets bring their own. */
 export const keypairSigner =
@@ -30,4 +30,4 @@ export function verifyMessage(account: string, message: string, signature: strin
 /** Base64url without padding. The browser build of `buffer` has no "base64url" encoding. */
 export const toBase64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
-export const fromBase64Url = (text: string) => Buffer.from(text.replace(/-/g, "+").replace(/_/g, "/"), "base64");
+export const fromBase64Url = (text: string): Buffer => Buffer.from(text.replace(/-/g, "+").replace(/_/g, "/"), "base64");

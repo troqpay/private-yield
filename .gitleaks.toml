@@ -1,15 +1,15 @@
 # Public data that looks like keys: testnet contract IDs and the SHA-256 pins
-# of the circuit proving keys. Everything else uses the default rules.
+# of the circuit proving keys, also in the copy the SDK package ships. Everything else uses the default rules.
 [extend]
 useDefault = true
 
 [[allowlists]]
 description = "Public contract IDs and circuit artifact hashes in the manifests"
 condition = "AND"
-paths = ['''src/config/[^/]+\.json''', '''deployments/testnet/[^/]+/[^/]+\.json''']
+paths = ['''src/config/[^/]+\.json''', '''deployments/testnet/[^/]+/[^/]+\.json''', '''packages/sdk/src/client/testnet-v2\.ts''']
 regexTarget = "line"
 regexes = ['''"(tokenContractId|proving_key\.bin)"''']
 
 [[allowlists]]
 description = "Generated browser bundle; source files and Git history are scanned separately"
-paths = ['''^dist/''', '''^apps/[^/]+/dist/''']
+paths = ['''^dist/''', '''^apps/[^/]+/dist/''', '''^packages/sdk/dist/''']

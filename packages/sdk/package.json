@@ -1,0 +1,67 @@
+{
+  "name": "@umbufi/sdk",
+  "version": "0.1.0",
+  "description": "TypeScript SDK of Umbu: private payments between businesses on Stellar Testnet, from a balance that keeps earning. Alpha, testnet only.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./schemas/*": "./schemas/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "schemas",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "pack-check": "node scripts/pack-check.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^14.6.1",
+    "buffer": "^6.0.3"
+  },
+  "peerDependencies": {
+    "stellar-private-payments": "0.5.0"
+  },
+  "peerDependenciesMeta": {
+    "stellar-private-payments": {
+      "optional": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/umbufi/umbu.git",
+    "directory": "packages/sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/umbufi/umbu/issues"
+  },
+  "homepage": "https://github.com/umbufi/umbu/tree/main/packages/sdk#readme",
+  "keywords": [
+    "umbu",
+    "stellar",
+    "soroban",
+    "private-payments",
+    "usdc",
+    "defindex",
+    "sdk"
+  ],
+  "author": "TroqPay",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

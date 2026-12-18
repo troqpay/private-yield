@@ -1,0 +1,40 @@
+name: release-sdk
+
+# Stages @umbufi/sdk on npm with trusted publishing (OIDC): no stored token,
+# and npm adds a provenance statement. A maintainer then approves the staged
+# version on npm with two-factor authentication. Run it by hand from Actions
+# after raising the version in packages/sdk/package.json.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.18.0
+          registry-url: https://registry.npmjs.org
+
+      - name: Update npm for trusted publishing
+        run: npm install -g npm@11.21.3
+
+      - run: npm ci
+
+      - run: npm run check
+
+      - name: Build and install the SDK package
+        run: npm run sdk:build && npm run sdk:pack-check
+
+      - name: Stage for approval
+        working-directory: packages/sdk
+        run: npm stage publish --access public --ignore-scripts

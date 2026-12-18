@@ -32,6 +32,10 @@ jobs:
       - name: Replay the recorded full cycles on the accounting model
         run: npm run replay
 
+      # The SDK as npm would publish it, installed in an empty project.
+      - name: Build and install the SDK package
+        run: npm run sdk:build && npm run sdk:pack-check
+
       - name: Scan the working tree and every commit for secrets
         env:
           GITLEAKS_VERSION: 8.30.1

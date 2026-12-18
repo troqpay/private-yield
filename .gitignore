@@ -10,3 +10,6 @@ deployments/testnet/*/deploy-state.json
 # Your own deployment, from docs/reproduce.md.
 deployments/testnet/mine/
 apps/*/dist/
+# Copied into the SDK package by its build.
+packages/sdk/LICENSE
+packages/sdk/NOTICE

@@ -34,6 +34,7 @@
     "vite.config.ts"
   ],
   "exclude": [
-    "scripts/testnet/browser-check"
+    "scripts/testnet/browser-check",
+    "packages/sdk/dist"
   ]
 }
