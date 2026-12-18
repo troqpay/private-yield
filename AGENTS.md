@@ -34,7 +34,7 @@ Rules for any coding agent working in this repository.
 | `evidence/` | Recorded readings and runs. Written by the scripts, never by hand |
 | `deployments/testnet/v2/` | Versioned configuration of the v2 deployment; public IDs and hashes only. `members.json` lists the members, their accounts and the revenue split rules (test values); `scripts/testnet/payout.ts` pays a member its part of the pool fees. `holders.json` lists accounts opened by apps that hold vault shares outside the pool, so the reconciliation counts them. `tests/deployment.test.ts` checks it against `packages/sdk/schemas/` |
 | `tests/` | Unit tests |
-| `docs/` | The v2 foundation, how to deploy it yourself (`reproduce.md`), the Integration Profile (`integration-profile.md`, each rule mapped to a test), the SDK guide (`sdk-guide.md`, an empty folder to a paid request on testnet; keep its `// main.ts` blocks compiling), architecture, privacy model, Private Yield, evidence, roadmap; `docs/security/` has the threat model, audit scope, mainnet plan and the review and scan log |
+| `docs/` | The v2 foundation, how to deploy it yourself (`reproduce.md`), the Integration Profile (`integration-profile.md`, each rule mapped to a test), the SDK guide (`sdk-guide.md`, an empty folder to a paid request on testnet; keep its `// main.ts` blocks compiling), privacy model, Private Yield, the HackMeridian pages (`hackmeridian.md`, and `architecture.md`, `evidence.md` and `roadmap.md`, marked as the October demo); `docs/security/` has the threat model, audit scope, mainnet plan and the review and scan log |
 
 ## Before every commit
 

@@ -1,5 +1,10 @@
 # Architecture
 
+> **HackMeridian, October 2026.** This page describes the demo built at
+> HackMeridian and is kept for reference. For the network as it is now, see the
+> [README](../README.md), the [Integration Profile](integration-profile.md) and
+> the [threat model](security/threat-model.md).
+
 ## Components and trust boundaries
 
 | Component | Holds | Trusted for |

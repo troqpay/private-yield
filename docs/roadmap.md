@@ -1,5 +1,9 @@
 # Roadmap
 
+> **Superseded.** This was the roadmap after HackMeridian (October 2026). What
+> comes before real money is now in the [mainnet plan](security/mainnet-plan.md)
+> and the [audit scope](security/audit-scope.md).
+
 ## Before real money
 
 1. **Audits.** SPP contracts and circuits, and this vault configuration.

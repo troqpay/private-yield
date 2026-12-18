@@ -1,5 +1,10 @@
 # Evidence (Stellar Testnet)
 
+> **HackMeridian, October 2026.** This page describes the demo built at
+> HackMeridian and is kept for reference. For the network as it is now, see the
+> [README](../README.md), the [Integration Profile](integration-profile.md) and
+> the [threat model](security/threat-model.md).
+
 Everything below is on testnet with test assets. Open a transaction at
 `https://stellar.expert/explorer/testnet/tx/<hash>`. This evidence set validates
 the HackMeridian delivery. The complete TroqPay integration, evaluator,
