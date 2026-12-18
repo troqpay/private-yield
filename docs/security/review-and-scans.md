@@ -84,6 +84,7 @@ closes it before real money.
 | L7 | The apps load fonts from Google, which sees the visitor's address. | Public test pages. | Serve the fonts from the app. |
 | L8 | The recovery file holds the test wallet's seed in clear. | Test wallets only. | Encrypt it with a password, and use the member's own custody. |
 | L9 | The tab lock covers one browser. Two devices restored from the same file can pay the same request at once; the auditor confirms one and the payee keeps the other transfer. | One confirmed payment per request. | One active payment per payer on the service. |
+| L10 | A member app does not prove which member it is. The `member` field of an activation, a request and a payment is checked only against the list in `members.json`, so an app can name another member and take that member's part of the fees. | Test fees only; every member is listed and reviewed. | A credential for each member: the member's account signs the activation of its companies, and the service checks it against `members.json`. |
 
 Protocol and deployment limits (allowlist size, pool capacity, one view key per
 pool, public entries and exits) are in the [threat model](threat-model.md).

@@ -102,6 +102,7 @@ not send to servers.
 |---|---|---|
 | The app serves a changed SDK | The SPP SDK is served untouched; scripts only from the page's origin | Each member hosts its own app and answers for what it serves |
 | The app shows a request with a different payee | The SDK checks the payee's signature, the network, the pool and the expiry before paying | The person still reads the payee's name on screen |
+| The app names another member to take its part of the fees | The member must be listed in `members.json` | The service does not yet check that the app is that member (L10) |
 
 ### Network service
 
