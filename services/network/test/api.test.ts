@@ -95,7 +95,7 @@ describe("network service base", () => {
     };
     const chain = { accountExists: unused, registeredKeysHash: unused, leafOf: () => "", admit: unused };
     service = await startService({
-      routes: (parts) => [...accountRoutes(parts, chain), ...requestRoutes(parts, { current: unused }), ...receiptRoutes(parts, null), ...usageRoutes(parts), ...publicRoutes(parts, { apps: [], faucet: unused }), ...relayRoutes(parts, [])],
+      routes: (parts) => [...accountRoutes(parts, chain), ...requestRoutes(parts, { current: unused }), ...receiptRoutes(parts, null), ...usageRoutes(parts), ...publicRoutes(parts, { faucet: unused }), ...relayRoutes(parts, [])],
     });
     const { body: openapi } = await service.call("GET", "/v1/openapi.json");
     const documented = Object.entries(openapi.paths as Record<string, Record<string, { security?: unknown }>>)

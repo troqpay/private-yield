@@ -288,11 +288,17 @@ among them:
 ## Join the network
 
 On testnet, open a pull request that adds your app to
-[`members.json`](../deployments/testnet/v2/members.json) with an id, a name and
-the Stellar account that receives your part of the fees. Once it is merged and
-the service restarts, use your id as `member`, and `umbu.usage()`, signed by
-that account, returns your statement: the payments your app's businesses made
-and received, and your part of the pool and vault fees.
+[`members.json`](../deployments/testnet/v2/members.json) with:
+
+- `id` and `name`: how the network and the request page call your app;
+- `account`: the Stellar account that receives your part of the fees;
+- `app`: your app's https address, where `{app}#/pay/{id}` opens a payment
+  request. The request page shows "Pay with" your app from then on.
+
+Once it is merged and the service restarts, use your id as `member`, and
+`umbu.usage()`, signed by that account, returns your statement: the payments
+your app's businesses made and received, and your part of the pool and vault
+fees.
 
 ## More
 

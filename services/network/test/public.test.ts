@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { keypairSigner, newRequest, signRequest } from "../../../packages/sdk/src/requests/index.ts";
 import { readDeployment } from "../src/config.ts";
-import { checkFaucetEnvelope, publicRoutes } from "../src/public.ts";
+import { checkFaucetEnvelope, memberApps, publicRoutes } from "../src/public.ts";
 import { markPaid, requestRoutes } from "../src/requests.ts";
 import { startService } from "./harness.ts";
 
@@ -21,17 +21,20 @@ function envelope(account: string, extra: (builder: TransactionBuilder) => void 
 }
 
 let service: Awaited<ReturnType<typeof startService>>;
-afterEach(() => service?.close());
+// Only a test that started a service closes one.
+let running = false;
+afterEach(async () => {
+  if (running) await service.close();
+  running = false;
+});
 
-const apps = [
-  { name: "TroqPay", url: "https://troqpay.test/" },
-  { name: "Reference client", url: "https://reference.test/" },
-];
+const appUrls = { troqpay: "https://troqpay.test/", "reference-client": "https://reference.test/" };
 
 async function start(faucet?: (account: string) => Promise<string>) {
   service = await startService({
-    routes: (parts) => [...requestRoutes(parts, { current: async () => ({ supply: 1n, funds: 1n, ledger: 1 }) }), ...publicRoutes(parts, { apps, faucet })],
+    routes: (parts) => [...requestRoutes(parts, { current: async () => ({ supply: 1n, funds: 1n, ledger: 1 }) }), ...publicRoutes(parts, { appUrls, faucet })],
   });
+  running = true;
 }
 
 describe("public routes", () => {
@@ -85,5 +88,15 @@ describe("public routes", () => {
     expect(paid).toContain("Paid");
     expect(paid).not.toContain("#/pay/");
     expect((await fetch(`${service.url}/r/${"0".repeat(64)}`)).status).toBe(404);
+  });
+
+  it("takes the member apps from members.json, so a new member's button needs no other setting", () => {
+    const members = readDeployment().members.members;
+    expect(memberApps(members)).toEqual(members.map((member) => ({ name: member.name, url: member.app })));
+    expect(memberApps(members).every((app) => app.url.startsWith("https://"))).toBe(true);
+    expect(memberApps(members, { troqpay: "http://127.0.0.1:5181/" })[0]).toEqual({ name: "TroqPay", url: "http://127.0.0.1:5181/" });
+    const joining = [...members, { id: "newbank", name: "Newbank", account: Keypair.random().publicKey(), app: "https://app.newbank.test/" }];
+    expect(memberApps(joining).at(-1)).toEqual({ name: "Newbank", url: "https://app.newbank.test/" });
+    expect(memberApps([...members, { id: "quiet", name: "Quiet", account: Keypair.random().publicKey() }])).toHaveLength(members.length);
   });
 });

@@ -26,6 +26,21 @@ export interface Member {
   name: string;
   /** The Stellar account that signs in for the member's statement and receives its part. */
   account: string;
+  /** Where the member's app opens a payment request: `${app}#/pay/${id}`. The request page shows a button for each member that has one. */
+  app?: string;
+}
+
+/** An app address: https, or http on this machine for local runs, ending in / and with no query or fragment. */
+function isAppAddress(value: unknown): boolean {
+  if (typeof value !== "string" || !value.endsWith("/")) return false;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  const local = url.protocol === "http:" && (url.hostname === "127.0.0.1" || url.hostname === "localhost");
+  return (url.protocol === "https:" || local) && !url.search && !url.hash;
 }
 
 export interface MembersFile {
@@ -49,6 +64,8 @@ export function checkMembers(file: MembersFile): MembersFile {
   });
   const ids = new Set(file.members.map((member) => member.id));
   if (ids.size !== file.members.length || ids.has(NETWORK)) throw new Error("member ids must be unique and not 'network'");
+  for (const member of file.members)
+    if (member.app !== undefined && !isAppAddress(member.app)) throw new Error(`${member.id}: app must be an https address ending in /`);
   return file;
 }
 

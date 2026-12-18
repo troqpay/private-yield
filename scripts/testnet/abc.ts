@@ -12,7 +12,7 @@
 //   node scripts/testnet/abc.ts [service url]   (default http://127.0.0.1:8092)
 //   node scripts/testnet/abc.ts --hosted        (the apps and service on Railway)
 //
-// Locally, the service's MEMBER_APPS must list TroqPay at http://127.0.0.1:5181/.
+// Locally, start the service with MEMBER_APP_URLS='{"troqpay":"http://127.0.0.1:5181/","reference-client":"http://127.0.0.1:5180/"}'.
 import { writeFileSync } from "node:fs";
 import { chromium, type Page } from "playwright-core";
 import { createServer } from "vite";

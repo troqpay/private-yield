@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Networks, type Operation, Transaction } from "@stellar/stellar-sdk";
 
+import type { Member } from "../../../packages/sdk/src/revenue/index.ts";
 import type { AppParts } from "./app.ts";
 import { escapeHtml, HttpError, type Route } from "./http.ts";
 import { statusOf } from "./requests.ts";
@@ -15,6 +16,18 @@ export interface MemberApp {
   name: string;
   /** Opens a request: `${url}#/pay/${id}`. */
   url: string;
+}
+
+/**
+ * The apps a payer can pick on a request's page: each member in members.json
+ * with an app address, in the file's order. `urls` points members at other
+ * addresses, for runs on one machine.
+ */
+export function memberApps(members: Member[], urls: Record<string, string> = {}): MemberApp[] {
+  return members.flatMap((member) => {
+    const url = urls[member.id] ?? member.app;
+    return url ? [{ name: member.name, url }] : [];
+  });
 }
 
 /**
@@ -33,7 +46,8 @@ export function checkFaucetEnvelope(envelope: string, account: string): Transact
   return transaction;
 }
 
-export function publicRoutes({ db, deployment, now }: AppParts, options: { apps: MemberApp[]; faucet?: (account: string) => Promise<string> }): Route[] {
+export function publicRoutes({ db, deployment, now }: AppParts, options: { appUrls?: Record<string, string>; faucet?: (account: string) => Promise<string> } = {}): Route[] {
+  const apps = memberApps(deployment.members.members, options.appUrls);
   const read = (file: string) => JSON.parse(readFileSync(join(deployment.dir, file), "utf8"));
   const config = { deployments: read("deployments.json"), circuits: read("circuits.json") };
   const faucet =
@@ -91,7 +105,7 @@ export function publicRoutes({ db, deployment, now }: AppParts, options: { apps:
         const until = new Date(request.expiresAt).toUTCString().replace(" GMT", " UTC");
         const shown: Record<string, string> = { open: "Open", paying: "Being paid", paid: "Paid", cancelled: "Cancelled", expired: "Expired" };
         const buttons = open
-          ? options.apps
+          ? apps
               .map((app, index) => `<a class="button${index ? " secondary" : ""}" href="${escapeHtml(`${app.url}#/pay/${row.id}`)}">Pay with ${escapeHtml(app.name)}</a>`)
               .join("")
           : "";

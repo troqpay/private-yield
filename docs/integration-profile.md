@@ -178,8 +178,8 @@ the payee, the payee MUST be admitted and `member` MUST be a member. The same
 request published again returns `200` with the same body.
 
 **UMBU-14.** Each request has a neutral page at `/r/{id}` on the service: amount,
-payee, reference, validity, state and a "Pay with" button for each member app,
-which opens `{app}#/pay/{id}`. The encoded request (base64url of the canonical
+payee, reference, validity, state and a "Pay with" button for each member with an
+`app` address in `members.json`, which opens `{app}#/pay/{id}`. The encoded request (base64url of the canonical
 signed request) MAY travel in the link; the payer still checks it (UMBU-12).
 
 **UMBU-15.** Only the payee cancels (`POST /v1/requests/{id}/cancel`), and not

@@ -52,6 +52,14 @@ describe("the members file", () => {
     expect(() => checkMembers({ ...members, rules: [RULES, { ...RULES, version: "old", from: "2026-11-01T00:00:00Z" }] })).toThrow("in order");
     expect(() => rulesAt(members.rules, new Date("2026-11-01T00:00:00Z"))).toThrow("no rules in force");
   });
+
+  it("accepts an app address over https, or http on this machine, and refuses anything else", () => {
+    const withApp = (app: string) => ({ ...members, members: [{ ...members.members[0], app }] });
+    expect(() => checkMembers(withApp("https://app.newbank.test/"))).not.toThrow();
+    expect(() => checkMembers(withApp("http://127.0.0.1:5181/"))).not.toThrow();
+    for (const bad of ["http://app.newbank.test/", "https://app.newbank.test", "https://app.newbank.test/?x=1", "javascript:alert(1)//", "not a url/"])
+      expect(() => checkMembers(withApp(bad)), bad).toThrow("app must be an https address");
+  });
 });
 
 const event = (change: Partial<UsageEvent> = {}): UsageEvent => ({

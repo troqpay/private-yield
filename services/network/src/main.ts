@@ -17,7 +17,7 @@ import { createApp } from "./app.ts";
 import { type AdminSigner, cliAdmin, keypairAdmin, stellarChain } from "./chain.ts";
 import { readDeployment } from "./config.ts";
 import { migrate, pgDb } from "./db.ts";
-import { type MemberApp, publicRoutes } from "./public.ts";
+import { publicRoutes } from "./public.ts";
 import { receiptRoutes, type ReceiptSigner } from "./receipts.ts";
 import { type Relayer, relayRoutes } from "./relay.ts";
 import { requestRoutes } from "./requests.ts";
@@ -54,8 +54,9 @@ const relayers: Relayer[] = process.env.RELAYER_SECRETS
         address: spawnSync("stellar", ["keys", "address", identity.trim()], { encoding: "utf8" }).stdout.trim(),
         sign: cliAdmin(identity.trim()),
       }));
-// Where a request's page sends the payer: MEMBER_APPS='[{"name":"TroqPay","url":"https://..."}]'.
-const apps = JSON.parse(process.env.MEMBER_APPS ?? "[]") as MemberApp[];
+// A request's page shows a button for each member's app in members.json. For runs on one
+// machine: MEMBER_APP_URLS='{"troqpay":"http://127.0.0.1:5181/","reference-client":"http://127.0.0.1:5180/"}'.
+const appUrls = JSON.parse(process.env.MEMBER_APP_URLS || "{}") as Record<string, string>;
 // The key that signs receipts: a secret in the host's variables, or a file
 // holding one on a developer's machine. Without either, receipts answer 503.
 const receiptSecret = process.env.RECEIPT_SIGNER_SECRET || (process.env.RECEIPT_SIGNER_KEY_FILE ? readFileSync(process.env.RECEIPT_SIGNER_KEY_FILE, "utf8").trim() : "");
@@ -74,7 +75,7 @@ const app = createApp({
     ...requestRoutes(parts, prices),
     ...receiptRoutes(parts, receiptSigner),
     ...usageRoutes(parts),
-    ...publicRoutes(parts, { apps }),
+    ...publicRoutes(parts, { appUrls }),
     ...relayRoutes(parts, relayers),
   ],
 });
