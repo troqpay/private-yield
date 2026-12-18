@@ -1,6 +1,7 @@
 // Packs the SDK as npm would publish it, installs the tarball in an empty
 // project and uses it from there: every request vector gets its answer in
-// Node, and TypeScript accepts the package under NodeNext and Bundler.
+// Node, and TypeScript accepts the package, and the SDK guide's page as a
+// reader copies it, under NodeNext and Bundler.
 //
 //   node packages/sdk/scripts/pack-check.mjs     (after the build)
 import { execFileSync, spawnSync } from "node:child_process";
@@ -54,12 +55,17 @@ export const isUmbu = (error: unknown): error is UmbuError => error instanceof U
 export type Request = PaymentRequest;
 `,
   );
+  // The page docs/sdk-guide.md builds, from its main.ts blocks in order.
+  const guide = readFileSync(join(here, "..", "..", "docs", "sdk-guide.md"), "utf8");
+  const page = [...guide.matchAll(/^```ts\n\/\/ main\.ts\n([\s\S]*?)^```/gm)].map((block) => block[1]).join("\n");
+  if (!page.includes("Umbu.connect")) throw new Error("docs/sdk-guide.md has no main.ts");
+  writeFileSync(join(project, "guide.ts"), page);
   // Library checks stay on so our declarations are checked too. The Stellar
   // packages' own declarations need @types/node, which a browser app may not
   // have; their errors are not ours and are left out.
   const tsc = join(project, "node_modules", "typescript", "bin", "tsc");
   for (const resolution of [["--module", "nodenext", "--moduleResolution", "nodenext"], ["--module", "esnext", "--moduleResolution", "bundler"]]) {
-    const run = spawnSync(process.execPath, [tsc, "--noEmit", "--strict", "--target", "es2022", "--lib", "es2022,dom", ...resolution, "check.ts"], { cwd: project, encoding: "utf8" });
+    const run = spawnSync(process.execPath, [tsc, "--noEmit", "--strict", "--target", "es2022", "--lib", "es2022,dom", ...resolution, "check.ts", "guide.ts"], { cwd: project, encoding: "utf8" });
     if (run.error) throw run.error;
     const ours = `${run.stdout}${run.stderr}`.split("\n").filter((line) => line.includes("error TS") && !/^node_modules\/(@stellar\/|stellar-private-payments\/)/.test(line));
     if (ours.length) throw new Error(`types refused with ${resolution[3]} resolution:\n${ours.join("\n")}`);

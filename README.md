@@ -60,9 +60,12 @@ ask for a payment, and pay the link from the other.
 - The [Integration Profile](docs/integration-profile.md) (`umbu/1`) fixes the
   messages, the API, the order of steps and the checks each side makes. Every
   rule maps to a test or a test vector.
-- The SDK in [`packages/sdk`](packages/sdk) is the client side. The
-  [reference client](apps/reference-client) uses nothing else, and a test
-  fails if it imports anything more.
+- The SDK, [`@umbufi/sdk`](https://www.npmjs.com/package/@umbufi/sdk) on npm
+  (source in [`packages/sdk`](packages/sdk)), is the client side. The
+  [SDK guide](docs/sdk-guide.md) takes an empty folder to a page that asks
+  for, pays and confirms a payment on testnet. The
+  [reference client](apps/reference-client) uses the published package and
+  nothing else, and a test fails if it imports anything more.
 - The [OpenAPI contract](services/network/openapi.json) describes the service.
 - [Deploy it yourself](docs/reproduce.md) builds a whole network from scratch
   on new testnet accounts.

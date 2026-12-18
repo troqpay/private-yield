@@ -59,6 +59,8 @@ const { id, link } = await pay.requests.create({
 ```
 
 `Umbu.verifyReceipt` checks a shared receipt with no account. The
+[SDK guide](https://github.com/umbufi/umbu/blob/main/docs/sdk-guide.md) builds a
+whole page from an empty folder, step by step. The
 [reference client](https://github.com/umbufi/umbu/tree/main/apps/reference-client)
 is a whole app built on this package and nothing else.
 
