@@ -13,6 +13,9 @@ npm install @umbufi/sdk
 npm install stellar-private-payments@0.5.0   # only for the browser client
 ```
 
+The browser client takes the SPP SDK 0.5.0 module from the app (`spp` below)
+and never imports it itself, so the package does not depend on it.
+
 | Part | What it does |
 |---|---|
 | Browser client (`Umbu`) | Signs in to a network service, opens an account, activates private receiving, creates, opens and pays payment requests, and shares and checks receipts |
