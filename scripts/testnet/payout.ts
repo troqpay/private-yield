@@ -16,8 +16,8 @@ import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { proveSession } from "../../packages/sdk/src/session.ts";
-import { type MembersFile, type Statement, statementCsv } from "../../packages/sdk/src/revenue/index.ts";
+// The member's side goes through the SDK as published on npm, as another member's would.
+import { type MembersFile, proveSession, type Statement, statementCsv } from "@umbufi/sdk";
 import { address, fail, readJson, recordTransactions, ROOT, simulate, stellar } from "./lib.ts";
 
 const HOSTED = "https://network-testnet.up.railway.app";
