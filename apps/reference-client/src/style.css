@@ -1,22 +1,26 @@
-:root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #15161a; background: #f3f4f6; }
+/* Demo Neobank's own color, apart from Umbu's green and TroqPay's blue. */
+:root { --brand: #a21caf; --brand-dark: #86198f; --brand-tint: #fae8ff; --brand-line: #f0c3f5; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #15161a; background: #f3f4f6; }
 body { margin: 0; }
-.brand { max-width: 960px; margin: 0 auto; padding: 18px 18px 0; font-size: 15px; font-weight: 700; color: #2d3a8c; letter-spacing: -0.01em; }
-main { max-width: 960px; margin: 0 auto; padding: 14px 18px 8px; box-sizing: border-box; }
+.brand { display: flex; align-items: center; gap: 10px; max-width: 960px; margin: 0 auto; padding: 18px 18px 0; font-size: 17px; font-weight: 750; color: #15161a; letter-spacing: -0.02em; }
+.brand .mark { width: 28px; height: 28px; flex: none; }
+main { max-width: 516px; margin: 0 auto; padding: 14px 18px 8px; box-sizing: border-box; }
+main.wide { max-width: 960px; }
 .narrow { max-width: 480px; margin: 0 auto; }
 h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: -0.02em; }
 h2 { font-size: 17px; margin: 0 0 14px; }
 .card { background: #fff; border-radius: 16px; padding: 20px; margin: 16px 0; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
 .card[hidden] { display: none; }
 label { display: block; font-size: 14px; color: #555; margin-bottom: 14px; }
+input[hidden] { display: none; }
 input, select { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 12px; font-size: 16px; border: 1px solid #d6d8de; border-radius: 10px; background: #fff; }
 .hint { display: block; margin-top: 6px; font-size: 13px; color: #6b6f7a; }
 
 /* Buttons: one main action per screen, the rest quieter. */
-button, a.button { display: block; box-sizing: border-box; width: 100%; padding: 14px; font: inherit; font-size: 16px; font-weight: 600; text-align: center; text-decoration: none; color: #fff; background: #2d3a8c; border: 1px solid #2d3a8c; border-radius: 12px; cursor: pointer; }
+button, a.button { display: block; box-sizing: border-box; width: 100%; padding: 14px; font: inherit; font-size: 16px; font-weight: 600; text-align: center; text-decoration: none; color: #fff; background: var(--brand); border: 1px solid var(--brand); border-radius: 12px; cursor: pointer; }
 button:disabled { opacity: 0.6; cursor: default; }
-button.secondary, a.button.secondary { color: #2d3a8c; background: #fff; border-color: #c9cde0; }
+button.secondary, a.button.secondary { color: var(--brand); background: #fff; border-color: var(--brand-line); }
 button.small, a.button.small { display: inline-block; width: auto; padding: 8px 14px; font-size: 14px; border-radius: 10px; }
-button.text { margin-top: 6px; color: #2d3a8c; background: none; border-color: transparent; }
+button.text { margin-top: 6px; color: var(--brand); background: none; border-color: transparent; }
 button.text:hover { text-decoration: underline; }
 button.danger { background: #b42318; border-color: #b42318; }
 
@@ -37,11 +41,11 @@ ul { list-style: none; padding: 0; margin: 0; } li { padding: 12px 0; border-top
 .notice { background: #fff4e0; color: #6b4100; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
 footer { text-align: center; font-size: 12px; color: #8a8e98; padding: 24px; }
 .checks { padding-left: 18px; line-height: 1.6; }
-label.file { display: inline; margin: 0; color: #2d3a8c; text-decoration: underline; cursor: pointer; }
+label.file { display: inline; margin: 0; color: var(--brand); text-decoration: underline; cursor: pointer; }
 details { margin: 12px 0; font-size: 14px; color: #555; text-align: left; }
 details p { word-break: break-all; }
 summary { cursor: pointer; font-weight: 600; }
-.back { display: inline-block; margin: 4px 0; font-size: 14px; font-weight: 600; color: #2d3a8c; text-decoration: none; }
+.back { display: inline-block; margin: 4px 0; font-size: 14px; font-weight: 600; color: var(--brand); text-decoration: none; }
 
 /* Home: what waits for the business first on a phone; two columns on a computer. */
 .cols { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
@@ -67,7 +71,8 @@ summary { cursor: pointer; font-weight: 600; }
 .success .link { text-align: left; }
 .success > a.button { margin-top: 18px; }
 .ok { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 999px; background: #e6f4ea; color: #1e7b45; }
-.ok.ready { background: #eef0f6; color: #2d3a8c; }
+.ok.ready { background: var(--brand-tint); color: var(--brand); }
 .ok svg { width: 28px; height: 28px; }
 .success .stage { margin: 12px 0 0; }
 .row-actions .link { flex: 1 1 100%; margin-top: 0; }
+button:not(.secondary):not(.text):not(.danger):hover, a.button:not(.secondary):hover { background: var(--brand-dark); border-color: var(--brand-dark); }

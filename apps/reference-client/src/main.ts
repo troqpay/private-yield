@@ -165,6 +165,7 @@ async function renderActivate() {
 
 async function renderHome() {
   const saved = load()!;
+  app.classList.add("wide");
   app.innerHTML = `
     <h1>${html(saved.name)}</h1>
     <div class="cols">
@@ -489,6 +490,7 @@ async function renderVerify(bundle: ReceiptBundle) {
 /** Receipt links open #/verify/<receipts>, pay links #/pay/<id>; the actions have their own screens. */
 async function route() {
   window.scrollTo(0, 0);
+  app.classList.remove("wide");
   const receipts = readReceiptLink(location.hash);
   if (receipts) return renderVerify(receipts);
   const saved = load();
