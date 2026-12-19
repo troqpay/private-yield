@@ -43,7 +43,7 @@ export const vaultId = network.vault.address;
 export const strategyId = network.vault.strategy;
 export const assetId = network.usdc.contractId;
 export const poolId = deployments.pools[0].poolContractId;
-const allowlistId = deployments.asp_membership;
+export const allowlistId = deployments.asp_membership;
 
 type Raw = Record<string, unknown>;
 const big = (value: unknown) => BigInt(value as bigint | number | string);

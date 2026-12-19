@@ -3,7 +3,7 @@
 import { xdr } from "@stellar/stellar-sdk";
 import type { Op } from "../../../packages/sdk/src/accounting/index.ts";
 import { address, i128, simulateAt } from "../lib.ts";
-import { network, poolId, strategyId, vaultId, type Snapshot } from "../reconcile/read.ts";
+import { allowlistId, network, poolId, strategyId, vaultId, type Snapshot } from "../reconcile/read.ts";
 import type { RefusedCase } from "./check.ts";
 import { type Call, i256, poolCall, tryCall, u256 } from "./contract.ts";
 
@@ -50,6 +50,9 @@ async function plan(now: Snapshot): Promise<Planned[]> {
   const supply = now.vault.totalSupply;
   // With the pool's latest root, so a payment recorded long ago still gets past that check.
   const root = u256((await simulateAt<bigint>(poolId, "get_root")).value);
+  // And with the allowlist's latest root: each account admitted since the recording moves it,
+  // and once the recorded one is too old the pool refuses before the verifier is asked.
+  const allowlist = u256((await simulateAt<bigint>(allowlistId, "get_root")).value);
   const unspent = xdr.ScVal.scvVec([u256(1n), u256(2n)]);
   return [
     {
@@ -136,7 +139,7 @@ async function plan(now: Snapshot): Promise<Planned[]> {
     {
       title: "Pay with notes that do not exist",
       expected: { by: "verifier", code: "InvalidProof" },
-      call: poolCall("payment", accountOf(RELAYER), { proof: { root, input_nullifiers: unspent } }),
+      call: poolCall("payment", accountOf(RELAYER), { proof: { root, input_nullifiers: unspent, asp_membership_root: allowlist } }),
     },
     // The same call, but the pool refuses it by itself, before it asks the verifier.
     {
@@ -148,7 +151,7 @@ async function plan(now: Snapshot): Promise<Planned[]> {
       title: "As the relayer, turn a payment it carries into a withdrawal to itself",
       expected: { by: "pool", code: "WrongExtHash" },
       call: poolCall("payment", accountOf(RELAYER), {
-        proof: { root, input_nullifiers: unspent },
+        proof: { root, input_nullifiers: unspent, asp_membership_root: allowlist },
         public: { ext_amount: i256(-UNIT), recipient: address(accountOf(RELAYER)) },
       }),
     },
