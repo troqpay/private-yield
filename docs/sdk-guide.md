@@ -203,7 +203,10 @@ async function ask(umbu: Umbu) {
 `requests.create` signs the request with the payee's wallet and publishes it.
 Its `id` is the hash of the signed request; the service also returns `link`,
 the network's neutral page for it, which any member app can pay from. This
-page builds its own pay link instead, so the payer lands on step 5.
+page builds its own pay link instead, so the payer lands on step 5. A member
+app can also take the link pasted by its own customer: the `id` is the 64 hex
+digits after `/r/`, and the app opens the request from its own service, as
+both apps in `apps/` do with "Pay a link".
 
 ## 5. Pay
 

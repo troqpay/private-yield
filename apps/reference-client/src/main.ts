@@ -1,10 +1,12 @@
 // The reference client: a neutral app another network member could build
 // with the SDK alone. A business creates an account, turns on private
-// receiving, shares payment requests and pays the ones it gets.
+// receiving, shares payment requests and pays the ones it gets: a link from any
+// member app is pasted here and paid with Umbu.
 import { Keypair } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import { keypairWallet, Umbu, UmbuError, type ReceiptBundle, readReceiptLink } from "@umbufi/sdk";
 
+import { requestIdOf } from "./links";
 import "./style.css";
 
 const SERVICE = import.meta.env.VITE_NETWORK_URL ?? "http://127.0.0.1:8092";
@@ -137,8 +139,19 @@ async function renderHome() {
       <label>Valid for<select name="days" data-testid="days"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></label>
       <button data-testid="send-request">Create link</button>
     </form>
-    <div id="links"></div>`;
+    <div id="links"></div>
+    <form id="pay-link" class="card">
+      <h2>Pay a request</h2>
+      <label>Payment link<input name="link" required autocomplete="off" placeholder="Paste the link you got" data-testid="pay-link"></label>
+      <button data-testid="open-link">Open</button>
+    </form>`;
   document.getElementById("recovery")!.addEventListener("click", saveRecovery);
+  document.getElementById("pay-link")!.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const id = requestIdOf(String(new FormData(event.target as HTMLFormElement).get("link")));
+    if (!id) return showError(new UmbuError("NotPaymentLink", "This is not a payment link."));
+    location.hash = `#/pay/${id}`;
+  });
   const pay = await connect(saved);
   const links = document.getElementById("links")!;
   const drawLinks = async () => {
@@ -212,7 +225,7 @@ async function renderPay(id: string) {
         <p class="balance" data-testid="pay-amount">${html(request.amount.replace(/0+$/, "").replace(/\.$/, ""))} USDC</p>
         <p>to <strong data-testid="pay-payee">${html(request.payee.name)}</strong> · ${html(request.payee.country)}</p>
         <p class="muted small">${html(request.reference)} · valid until ${html(until)}</p>
-        <button id="pay" data-testid="pay" ${status === "open" || status === "paying" ? "" : "disabled"}>${status === "open" || status === "paying" ? (pay.unfinished(id) ? "Finish the payment" : "Pay") : html(status)}</button>
+        <button id="pay" data-testid="pay" ${status === "open" || status === "paying" ? "" : "disabled"}>${status === "open" || status === "paying" ? (pay.unfinished(id) ? "Finish the payment" : "Pay with Umbu") : html(status)}</button>
         <p class="stage" data-testid="stage"></p>
       </div>`;
     const stage = app.querySelector(".stage")!;

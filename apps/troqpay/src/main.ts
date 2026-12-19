@@ -1,10 +1,12 @@
 // TroqPay on the Umbu network: a business opens its account, asks for
 // payments with a link and pays the links it gets. Everything goes through the
-// SDK package; the screens speak of money, never of how it moves.
+// SDK package; the screens speak of money, never of how it moves. A payment
+// link from any member app is pasted here and paid with Umbu.
 import { Keypair } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import { keypairWallet, Umbu, UmbuError, type ReceiptBundle, readReceiptLink } from "@umbufi/sdk";
 
+import { requestIdOf } from "./links";
 import "./style.css";
 
 const SERVICE = import.meta.env.VITE_NETWORK_URL ?? "http://127.0.0.1:8092";
@@ -216,8 +218,14 @@ async function renderHome() {
     </section>
     <nav class="actions" aria-label="Actions">
       <button type="button" class="pill primary" id="charge">${icon("charge")}Charge</button>
+      <button type="button" class="pill" id="pay-action" data-testid="pay-action">${icon("out")}Pay</button>
       <button type="button" class="pill" id="recovery" data-testid="recovery">${icon("download")}Recovery file</button>
     </nav>
+    <form id="pay-link" class="section">
+      <h2>Pay a link</h2>
+      <label class="field">Payment link<input name="link" required autocomplete="off" placeholder="Paste the link you got" data-testid="pay-link"></label>
+      <button class="btn" data-testid="open-link">Open</button>
+    </form>
     <form id="request" class="section">
       <h2>New charge</h2>
       <label class="field">Amount (USDC)<input name="amount" required inputmode="decimal" pattern="[0-9]+([.][0-9]{1,7})?" placeholder="0.00" data-testid="amount"></label>
@@ -233,6 +241,17 @@ async function renderHome() {
     </section>
     <p class="muted small">The recovery file opens this account in another browser. Keep it safe: anyone with it can use the account.</p>`;
   document.getElementById("recovery")!.addEventListener("click", saveRecovery);
+  document.getElementById("pay-action")!.addEventListener("click", () => {
+    const link = document.querySelector<HTMLInputElement>("[data-testid=pay-link]")!;
+    link.scrollIntoView({ behavior: "smooth", block: "center" });
+    link.focus({ preventScroll: true });
+  });
+  document.getElementById("pay-link")!.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const id = requestIdOf(String(new FormData(event.target as HTMLFormElement).get("link")));
+    if (!id) return showError(new UmbuError("NotPaymentLink", "This is not a payment link."));
+    location.hash = `#/pay/${id}`;
+  });
   document.getElementById("charge")!.addEventListener("click", () => {
     const amount = document.querySelector<HTMLInputElement>("[data-testid=amount]")!;
     amount.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -319,7 +338,7 @@ async function renderPay(id: string) {
         <div><dt>Reference</dt><dd>${html(request.reference)}</dd></div>
         <div><dt>Valid until</dt><dd>${html(when(request.expiresAt))}</dd></div>
       </dl>
-      <button class="btn" id="pay" data-testid="pay" ${payable ? "" : "disabled"}>${payable ? (pay.unfinished(id) ? "Finish the payment" : `Pay ${html(amount)} USDC`) : html(STATUS[now]?.[0] ?? now)}</button>
+      <button class="btn" id="pay" data-testid="pay" ${payable ? "" : "disabled"}>${payable ? (pay.unfinished(id) ? "Finish the payment" : "Pay with Umbu") : html(STATUS[now]?.[0] ?? now)}</button>
       <div class="progress" id="progress" hidden><span class="spinner"></span><p class="stage" data-testid="stage"></p></div>`;
     document.getElementById("pay")!.addEventListener("click", async (event) => {
       const button = event.target as HTMLButtonElement;
