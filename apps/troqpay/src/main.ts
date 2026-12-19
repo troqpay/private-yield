@@ -125,6 +125,19 @@ const setText = (selector: string, text: string) => {
   if (element) element.textContent = text;
 };
 
+/** Less than this outside the private balance is not worth a move: the pool takes a fee and wants 1 share at least. */
+const MIN_ADD = 20_000_000n;
+/** "12.5" to 125_000_000n: the field's pattern allows up to 7 decimals. */
+const unitsOf = (text: string) => {
+  const [whole, part = ""] = text.split(".");
+  return BigInt(whole) * 10_000_000n + BigInt(part.padEnd(7, "0"));
+};
+/** The tasks list shows while one of its rows does. */
+const showTasks = () => {
+  const list = document.getElementById("tasks");
+  if (list) list.hidden = !list.querySelector("li:not([hidden])");
+};
+
 /** Shows the error next to what failed, replacing the one shown before. */
 function showError(error: unknown, where: Element = app) {
   console.error(error);
@@ -268,8 +281,16 @@ const paymentRow = (item: NonNullable<Saved["payments"]>[number]) => `<li>
 async function renderHome() {
   const saved = load()!;
   app.innerHTML = `
-    <ul class="activity tasks" id="tag-task" hidden>
-      <li data-testid="tag-task">
+    <ul class="activity tasks" id="tasks" hidden>
+      <li id="add-task" data-testid="add-task" hidden>
+        <div class="item-row">
+          <span class="item-icon">${icon("shield")}</span>
+          <span><span class="item-title">Add your balance to Umbu</span><span class="item-meta" id="add-meta">It stays private and invested until you pay.</span></span>
+          <span></span>
+        </div>
+        <div class="item-actions"><a class="pill small" href="#/add" data-testid="add-start">Add</a></div>
+      </li>
+      <li id="tag-task" data-testid="tag-task" hidden>
         <div class="item-row">
           <span class="item-icon">${icon("at")}</span>
           <span><span class="item-title">Choose your Umbu tag</span><span class="item-meta">Charges sent to it come here for your approval.</span></span>
@@ -304,6 +325,11 @@ async function renderHome() {
     if (fresh) document.querySelector("[data-testid=balance]")?.removeAttribute("aria-busy");
     const note = document.querySelector("[data-testid=private]");
     if (note) note.innerHTML = kept > 0n ? `${icon("shield")}<span>${html(usdc(kept))} USDC in your private balance</span>` : "";
+    // Money outside the private balance waits on top, with a way in.
+    const task = document.getElementById("add-task");
+    if (task) task.hidden = cash < MIN_ADD;
+    setText("#add-meta", `${usdc(cash)} USDC. It stays private and invested until you pay.`);
+    showTasks();
   };
   const seen = lastBalance(saved);
   if (seen) drawBalance(seen.kept, seen.cash, false);
@@ -322,6 +348,7 @@ async function renderHome() {
     (tag) => {
       const task = document.getElementById("tag-task");
       if (task) task.hidden = !!tag;
+      showTasks();
     },
     () => {},
   );
@@ -431,6 +458,59 @@ function showCharge(request: Saved["requests"][number], problem: string) {
   copyButtons(app);
 }
 
+/** Add to Umbu: moves the money outside the private balance into it, all of it unless the customer types less. */
+async function renderAdd() {
+  const saved = load()!;
+  app.innerHTML = `
+    <a class="back" href="#/">${icon("back")}Home</a>
+    <h1>Add to Umbu</h1>
+    <p class="muted subtitle">You pay with Umbu from your private balance. Money there stays private and invested, and money added before you pay is harder to link to the payment.</p>
+    <form id="add" class="section form">
+      <label class="field">Amount (USDC)<input name="amount" required inputmode="decimal" pattern="[0-9]+([.][0-9]{1,7})?" placeholder="0.00" data-testid="add-amount"><span class="hint" id="add-hint">Checking your balance…</span></label>
+      <button class="btn" data-testid="add-confirm" disabled>Add to Umbu</button>
+    </form>
+    <div class="progress" id="progress" hidden><span class="spinner"></span><p class="stage" data-testid="stage"></p></div>`;
+  const form = document.getElementById("add") as HTMLFormElement;
+  const input = form.querySelector<HTMLInputElement>("[name=amount]")!;
+  const button = form.querySelector("button")!;
+  try {
+    const pay = await connect(saved);
+    const { cash } = await pay.balance();
+    const all = (Number(cash) / 1e7).toFixed(2);
+    input.value = all;
+    setText("#add-hint", `${usdc(cash)} USDC is outside your private balance.`);
+    button.disabled = cash < MIN_ADD;
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const typed = input.value.trim();
+      // The amount shown is rounded: left as it is, everything goes in.
+      const amount = typed === all ? undefined : unitsOf(typed);
+      if (amount !== undefined && (amount < MIN_ADD || amount > cash)) return showError(new UmbuError("BadAmount", `Add between ${usdc(MIN_ADD)} and ${usdc(cash)} USDC.`), form);
+      form.hidden = true;
+      const progress = document.getElementById("progress")!;
+      progress.hidden = false;
+      follow(pay, progress.querySelector(".stage")!);
+      try {
+        const { added } = await pay.add(amount);
+        app.innerHTML = `
+          <section class="success">
+            <span class="success-icon">${icon("shield")}</span>
+            <p class="label" data-testid="added">Added to Umbu</p>
+            <p class="balance">${html(usdc(added))} USDC</p>
+            <p class="muted">It is in your private balance now. Payments you make with Umbu come from it.</p>
+          </section>
+          <a class="btn" href="#/" data-testid="done">Done</a>`;
+      } catch (error) {
+        progress.hidden = true;
+        form.hidden = false;
+        showError(error, form);
+      }
+    });
+  } catch (error) {
+    showError(error, form);
+  }
+}
+
 /** Pay: the charges sent to this account's tag, and any payment link pasted here. */
 async function renderPayHub() {
   const saved = load()!;
@@ -532,6 +612,7 @@ async function renderPay(id: string) {
         <div><dt>Country</dt><dd>${html(country(request.payee.country))}</dd></div>
         <div><dt>Reference</dt><dd>${html(request.reference)}</dd></div>
         <div><dt>Valid until</dt><dd>${html(when(request.expiresAt))}</dd></div>
+        ${payable ? `<div><dt>Fee</dt><dd data-testid="pay-fee">…</dd></div><div id="topup-row" hidden><dt>Added to Umbu first</dt><dd data-testid="pay-topup"></dd></div>` : ""}
       </dl>
       <div id="act">
         ${sentHere?.newContact && payable ? `<p class="notice" data-testid="new-contact-note">${icon("alert")}<span>You have not paid ${name} before. Pay only if you expected this charge.</span></p>` : ""}
@@ -550,6 +631,25 @@ async function renderPay(id: string) {
       <div class="progress" id="progress" hidden><span class="spinner"></span><p class="stage" data-testid="stage"></p></div>`;
     const act = document.getElementById("act")!;
     const confirm = document.getElementById("confirm")!;
+    // The fee before paying; the button waits for it, so the two never read the pool at once.
+    const payButton = document.getElementById("pay") as HTMLButtonElement;
+    if (payable && !pay.unfinished(id)) {
+      payButton.disabled = true;
+      void pay
+        .estimate(id)
+        .then(
+          ({ fee, topUp }) => {
+            setText("[data-testid=pay-fee]", `${usdc(fee)} USDC`);
+            const row = document.getElementById("topup-row");
+            if (row && topUp > 0n) {
+              row.hidden = false;
+              setText("[data-testid=pay-topup]", `${usdc(topUp)} USDC`);
+            }
+          },
+          () => document.querySelector("[data-testid=pay-fee]")?.parentElement?.setAttribute("hidden", ""),
+        )
+        .finally(() => (payButton.disabled = false));
+    }
     document.getElementById("decline")?.addEventListener("click", () => {
       act.hidden = true;
       confirm.hidden = false;
@@ -651,6 +751,7 @@ async function route() {
   if (location.hash === "#/charge") return renderCharge();
   if (location.hash === "#/pay") return renderPayHub();
   if (location.hash === "#/account") return renderAccount();
+  if (location.hash === "#/add") return renderAdd();
   return renderHome();
 }
 

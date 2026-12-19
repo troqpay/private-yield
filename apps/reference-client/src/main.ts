@@ -58,6 +58,14 @@ function lastBalance(saved: Saved): { kept: bigint; cash: bigint } | null {
 }
 const rememberBalance = (saved: Saved, kept: bigint, cash: bigint) =>
   localStorage.setItem(SEEN, JSON.stringify({ account: accountOf(saved), kept: String(kept), cash: String(cash) }));
+/** Less than this outside the private balance is not worth a move: the pool takes a fee and wants 1 share at least. */
+const MIN_ADD = 20_000_000n;
+/** "12.5" to 125_000_000n: the field's pattern allows up to 7 decimals. */
+const unitsOf = (text: string) => {
+  const [whole, part = ""] = text.split(".");
+  return BigInt(whole) * 10_000_000n + BigInt(part.padEnd(7, "0"));
+};
+
 let session: Umbu | null = null;
 async function connect(saved: Saved, onStage?: (stage: string) => void) {
   if (session) return session;
@@ -187,6 +195,10 @@ async function renderHome() {
     <h1>${html(saved.name)}</h1>
     <div class="cols">
       <div class="col">
+        <div class="card task" id="add-task" data-testid="add-task" hidden>
+          <div><p><strong>Add your balance to Umbu</strong></p><p class="muted small" id="add-meta">It stays private and invested until you pay.</p></div>
+          <a class="button small" href="#/add" data-testid="add-start">Add</a>
+        </div>
         <div class="card balance-card">
           <p class="muted">Balance</p><p class="balance" data-testid="balance" aria-busy="true">…</p><p class="muted small" data-testid="private">Ready to receive</p>
           <div class="row-actions"><a class="button" href="#/request" data-testid="charge">Request</a><a class="button secondary" href="#/pay" data-testid="pay-action">Pay</a></div>
@@ -206,6 +218,10 @@ async function renderHome() {
     setText("[data-testid=balance]", `${usdc(kept + cash)} USDC`);
     if (fresh) document.querySelector("[data-testid=balance]")?.removeAttribute("aria-busy");
     setText("[data-testid=private]", kept > 0n ? `${usdc(kept)} USDC in your private balance` : "Ready to receive");
+    // Money outside the private balance waits on top, with a way in.
+    const task = document.getElementById("add-task");
+    if (task) task.hidden = cash < MIN_ADD;
+    setText("#add-meta", `${usdc(cash)} USDC. It stays private and invested until you pay.`);
   };
   const seen = lastBalance(saved);
   if (seen) drawBalance(seen.kept, seen.cash, false);
@@ -310,6 +326,58 @@ async function renderHome() {
 }
 
 /** A new request: sent to the payer's Umbu tag, or a link to share. */
+/** Add to Umbu: moves the money outside the private balance into it, all of it unless the business types less. */
+async function renderAdd() {
+  const saved = load()!;
+  app.innerHTML = `<div class="narrow">${back}
+    <form id="add" class="card">
+      <h2>Add to Umbu</h2>
+      <p class="muted small lead">You pay with Umbu from your private balance. Money there stays private and invested, and money added before you pay is harder to link to the payment.</p>
+      <label>Amount (USDC)<input name="amount" required inputmode="decimal" pattern="[0-9]+([.][0-9]{1,7})?" placeholder="0.00" data-testid="add-amount"><span class="hint" id="add-hint">Checking your balance…</span></label>
+      <button data-testid="add-confirm" disabled>Add to Umbu</button>
+      <p class="stage" data-testid="stage"></p>
+    </form></div>`;
+  const form = document.getElementById("add") as HTMLFormElement;
+  const input = form.querySelector<HTMLInputElement>("[name=amount]")!;
+  const button = form.querySelector("button")!;
+  const stage = form.querySelector(".stage")!;
+  try {
+    const pay = await connect(saved);
+    const { cash } = await pay.balance();
+    const all = (Number(cash) / 1e7).toFixed(2);
+    input.value = all;
+    setText("#add-hint", `${usdc(cash)} USDC is outside your private balance.`);
+    button.disabled = cash < MIN_ADD;
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const typed = input.value.trim();
+      // The amount shown is rounded: left as it is, everything goes in.
+      const amount = typed === all ? undefined : unitsOf(typed);
+      if (amount !== undefined && (amount < MIN_ADD || amount > cash)) return showError(new UmbuError("BadAmount", `Add between ${usdc(MIN_ADD)} and ${usdc(cash)} USDC.`), form);
+      button.disabled = true;
+      input.disabled = true;
+      pay.options.onStage = (text) => (stage.textContent = text);
+      try {
+        const { added } = await pay.add(amount);
+        app.innerHTML = `<div class="narrow"><div class="card success">
+          <span class="ok">${CHECK}</span>
+          <p class="stage" data-testid="added">Added to Umbu</p>
+          <p class="balance">${html(usdc(added))} USDC</p>
+          <p class="muted">It is in your private balance now. Payments you make with Umbu come from it.</p>
+          <a class="button" href="#/" data-testid="done">Done</a>
+        </div></div>`;
+      } catch (error) {
+        button.disabled = false;
+        input.disabled = false;
+        stage.textContent = "";
+        showError(error, form);
+      }
+    });
+  } catch (error) {
+    showError(error, form);
+  }
+}
+
 function renderRequest() {
   const saved = load()!;
   app.innerHTML = `<div class="narrow">${back}
@@ -414,6 +482,7 @@ async function renderPay(id: string) {
         <p class="balance" data-testid="pay-amount">${html(short(request.amount))} USDC</p>
         <p>to <strong data-testid="pay-payee">${name}</strong> · ${html(countryName(request.payee.country))}</p>
         <p class="muted small">${html(request.reference)} · valid until ${html(when(request.expiresAt))}</p>
+        ${payable ? `<p class="muted small">Fee <span data-testid="pay-fee">…</span><span id="topup-line" hidden> · <span data-testid="pay-topup"></span> USDC added to Umbu first</span></p>` : ""}
         <div id="act">
           ${sentHere?.newContact && payable ? `<p class="notice" data-testid="new-contact-note">You have not paid ${name} before. Pay only if you expected this request.</p>` : ""}
           <button id="pay" data-testid="pay" ${payable ? "" : "disabled"}>${payable ? (pay.unfinished(id) ? "Finish the payment" : "Pay with Umbu") : html(STATUS[status] ?? status)}</button>
@@ -432,6 +501,24 @@ async function renderPay(id: string) {
       </div></div>`;
     const act = document.getElementById("act")!;
     const confirm = document.getElementById("confirm")!;
+    // The fee before paying; the button waits for it, so the two never read the pool at once.
+    const payButton = document.getElementById("pay") as HTMLButtonElement;
+    if (payable && !pay.unfinished(id)) {
+      payButton.disabled = true;
+      void pay
+        .estimate(id)
+        .then(
+          ({ fee, topUp }) => {
+            setText("[data-testid=pay-fee]", `${usdc(fee)} USDC`);
+            if (topUp > 0n) {
+              setText("[data-testid=pay-topup]", usdc(topUp));
+              document.getElementById("topup-line")?.removeAttribute("hidden");
+            }
+          },
+          () => document.querySelector("[data-testid=pay-fee]")?.parentElement?.setAttribute("hidden", ""),
+        )
+        .finally(() => (payButton.disabled = false));
+    }
     document.getElementById("decline")?.addEventListener("click", () => {
       act.hidden = true;
       confirm.hidden = false;
@@ -531,6 +618,7 @@ async function route() {
   if (paying) return renderPay(paying[1]);
   if (location.hash === "#/request") return renderRequest();
   if (location.hash === "#/pay") return renderPayHub();
+  if (location.hash === "#/add") return renderAdd();
   return renderHome();
 }
 

@@ -76,3 +76,7 @@ summary { cursor: pointer; font-weight: 600; }
 .success .stage { margin: 12px 0 0; }
 .row-actions .link { flex: 1 1 100%; margin-top: 0; }
 button:not(.secondary):not(.text):not(.danger):hover, a.button:not(.secondary):hover { background: var(--brand-dark); border-color: var(--brand-dark); }
+.task { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--brand-tint); border: 1px solid var(--brand-line); box-shadow: none; }
+.task p { margin: 0; }
+.task .button { flex: none; }
+.small.lead { margin: 0 0 16px; }

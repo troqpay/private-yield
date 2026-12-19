@@ -1,10 +1,12 @@
 // The A→B→C run in headless Chrome, each business in a browser of its own:
-//   1. B, a supplier on the reference client, opens its account and asks for 250 USDC.
-//   2. A opens the link's neutral page, picks "Pay with TroqPay", opens its
-//      TroqPay account and pays, topping up from test USDC.
-//   3. B shares a receipt of A's payment; a browser with no account checks it,
+//   1. A opens its TroqPay account and adds its test USDC to Umbu, as the
+//      home's first task offers: the money waits private before any payment.
+//   2. B, a supplier on the reference client, opens its account and asks for 250 USDC.
+//   3. A opens the link's neutral page, picks "Pay with TroqPay" and pays from
+//      its private balance, with the fee shown before it pays.
+//   4. B shares a receipt of A's payment; a browser with no account checks it,
 //      and a copy with one field changed fails.
-//   4. C, on TroqPay, asks B for 100 USDC; B pays from what it received, and C
+//   5. C, on TroqPay, asks B for 100 USDC; B pays from what it received, and C
 //      shares its proof of payment the same way.
 // The auditor must be running: each payment counts once it is confirmed. The
 // receipts and what the verifier saw go to evidence/receipts-<first request>.json.
@@ -79,6 +81,26 @@ async function ask(who: string, page: Page, amount: string, reference: string) {
   return { link, id: link.split("/r/")[1] };
 }
 
+/** Adds everything outside the private balance to Umbu from the home's task, all of it as prefilled. */
+async function addAll(who: string, page: Page) {
+  await page.locator("[data-testid=balance]:not([aria-busy])").waitFor({ timeout: 300_000 });
+  await page.getByTestId("add-start").click();
+  await page.waitForFunction(() => ((document.querySelector("[data-testid=add-amount]") as HTMLInputElement | null)?.value ?? "") !== "", null, { timeout: 120_000 });
+  log(who, `adds ${await page.getByTestId("add-amount").inputValue()} USDC to Umbu`);
+  await page.getByTestId("add-confirm").click();
+  await until(who, page, "[data-testid=added]");
+  await page.getByTestId("done").click();
+  await page.locator("[data-testid=balance]:not([aria-busy])").waitFor({ timeout: 300_000 });
+  log(who, `balance ${await page.getByTestId("balance").textContent()}, ${await page.getByTestId("private").textContent()}`);
+}
+
+/** Waits for the fee the pay screen shows before paying, and logs it. */
+async function fee(who: string, page: Page) {
+  await page.waitForFunction(() => (document.querySelector("[data-testid=pay-fee]")?.textContent ?? "…") !== "…", null, { timeout: 120_000 });
+  const topUp = (await page.getByTestId("pay-topup").isVisible()) ? `, ${await page.getByTestId("pay-topup").textContent()} added to Umbu first` : "";
+  log(who, `fee ${await page.getByTestId("pay-fee").textContent()}${topUp}`);
+}
+
 async function confirmed(id: string) {
   for (let attempt = 0; attempt < 100; attempt++) {
     const { status } = await (await fetch(new URL(`/v1/requests/${id}`, service))).json();
@@ -119,17 +141,22 @@ async function balance(who: string, page: Page) {
 }
 
 try {
+  const a = await open("A", TROQPAY);
+  await signUp("A", a, "Atlas Trading", "BR", "[data-testid=balance]");
+  await addAll("A", a);
+
   const b = await open("B", REFERENCE);
   await signUp("B", b, "Northwind Supply Ltd", "DE", "[data-testid=balance]");
   const first = await ask("B", b, "250", "INV-2031");
 
   // A gets the link, opens it and picks its app on the neutral page.
-  const a = await open("A", first.link);
+  await a.goto(first.link);
   const neutral = await a.locator("main").innerText();
   log("A", `neutral page: ${neutral.includes("250.00 USDC") && neutral.includes("Northwind Supply Ltd") ? "amount and payee shown" : "MISSING amount or payee"}`);
   await a.getByText("Pay with TroqPay").click();
-  await signUp("A", a, "Atlas Trading", "BR", "[data-testid=pay]");
+  await a.getByTestId("pay").waitFor({ timeout: 120_000 });
   log("A", `sees ${await a.getByTestId("pay-amount").textContent()} to ${await a.getByTestId("pay-payee").textContent()}`);
+  await fee("A", a);
   await a.getByTestId("pay").click();
   await until("A", a, "[data-testid=paid]");
   log("A", `${await a.getByTestId("paid").textContent()}, transaction ${await a.getByTestId("paid-tx").textContent()}`);
@@ -153,6 +180,7 @@ try {
   // B pays C from what A paid it: no new deposit.
   await b.goto(`${REFERENCE}#/pay/${second.id}`);
   await b.getByTestId("pay").waitFor({ timeout: 120_000 });
+  await fee("B", b);
   await b.getByTestId("pay").click();
   await until("B", b, "[data-testid=paid]");
   log("B", `paid C, transaction ${await b.getByTestId("paid-tx").textContent()}`);
