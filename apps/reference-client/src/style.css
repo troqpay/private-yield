@@ -1,6 +1,7 @@
 :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #15161a; background: #f3f4f6; }
 body { margin: 0; }
-main { max-width: 440px; margin: 0 auto; padding: 32px 18px 8px; }
+.brand { max-width: 440px; margin: 0 auto; padding: 18px 18px 0; font-size: 15px; font-weight: 700; color: #2d3a8c; letter-spacing: -0.01em; }
+main { max-width: 440px; margin: 0 auto; padding: 14px 18px 8px; }
 h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: -0.02em; }
 h2 { font-size: 17px; margin: 0 0 14px; }
 .card { background: #fff; border-radius: 16px; padding: 20px; margin: 16px 0; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }

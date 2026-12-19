@@ -2,7 +2,7 @@
   "note": "Members of the testnet network and the revenue split rules. Every weight is a test value in basis points (10,000 is the whole); final pricing is out of scope. A request keeps the version in force when it was created.",
   "members": [
     { "id": "troqpay", "name": "TroqPay", "account": "GC2QNIDIGTBZDAEHGTVXWWX7ZFUPVBABBSBCBI6M6BFA554SXTJLS6CF", "app": "https://troqpay-app-testnet.up.railway.app/" },
-    { "id": "reference-client", "name": "Reference client", "account": "GDG6EKWNI5X243LN52LXWEGAW4MV4272V7WHQLPIDLEXRDUT635QUK36", "app": "https://reference-client-testnet.up.railway.app/" }
+    { "id": "reference-client", "name": "Demo Neobank", "account": "GDG6EKWNI5X243LN52LXWEGAW4MV4272V7WHQLPIDLEXRDUT635QUK36", "app": "https://reference-client-testnet.up.railway.app/" }
   ],
   "rules": [
     {

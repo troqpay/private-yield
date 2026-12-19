@@ -305,7 +305,7 @@ fees.
 - [Integration Profile](integration-profile.md): every message, endpoint, step
   and check, so another implementation can interoperate without this SDK.
 - [OpenAPI](../services/network/openapi.json) of the network service.
-- [Reference client](../apps/reference-client/src/main.ts): a whole app on the
-  same package, with a recovery file to open the account in another browser.
+- [Reference client](../apps/reference-client/src/main.ts), shown as Demo Neobank: a
+  whole app on the same package, with a recovery file to open the account in another browser.
 - [Package README](../packages/sdk/README.md): payment requests, receipts, the
   accounting model and the revenue split as plain functions.

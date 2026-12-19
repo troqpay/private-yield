@@ -49,7 +49,7 @@ Payee app            Network service            Auditor          Payer app
 | | Address |
 |---|---|
 | TroqPay app | https://troqpay-app-testnet.up.railway.app |
-| Reference client | https://reference-client-testnet.up.railway.app |
+| Reference client (Demo Neobank) | https://reference-client-testnet.up.railway.app |
 | Network service | https://network-testnet.up.railway.app (`/.well-known/umbu.json`, `/v1/health`) |
 
 The two apps are separate members of the same network. Open an account in one,
