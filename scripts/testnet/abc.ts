@@ -114,7 +114,7 @@ async function verify(who: string, link: string) {
 
 async function balance(who: string, page: Page) {
   await page.goto(page.url().split("#")[0]);
-  await page.locator("[data-testid=balance]:not(:text('…'))").waitFor({ timeout: 300_000 });
+  await page.locator("[data-testid=balance]:not([aria-busy])").waitFor({ timeout: 300_000 });
   log(who, `balance ${await page.getByTestId("balance").textContent()}`);
 }
 

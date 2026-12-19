@@ -41,6 +41,23 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-US", { dateStyle:
 const STATUS: Record<string, string> = { open: "Open", paying: "Being confirmed", paid: "Paid", cancelled: "Cancelled", expired: "Expired" };
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 
+/**
+ * The last balance this browser read, shown at once on the next visit while
+ * the private balance syncs (a couple of seconds), then replaced. Kept apart
+ * from the account, so it never goes in the recovery file.
+ */
+const SEEN = `${STORE}-balance`;
+const accountOf = (saved: Saved) => Keypair.fromRawEd25519Seed(Buffer.from(saved.seed, "hex")).publicKey();
+function lastBalance(saved: Saved): { kept: bigint; cash: bigint } | null {
+  try {
+    const seen = JSON.parse(localStorage.getItem(SEEN) ?? "null") as { account: string; kept: string; cash: string } | null;
+    return seen && seen.account === accountOf(saved) ? { kept: BigInt(seen.kept), cash: BigInt(seen.cash) } : null;
+  } catch {
+    return null;
+  }
+}
+const rememberBalance = (saved: Saved, kept: bigint, cash: bigint) =>
+  localStorage.setItem(SEEN, JSON.stringify({ account: accountOf(saved), kept: String(kept), cash: String(cash) }));
 let session: Umbu | null = null;
 async function connect(saved: Saved, onStage?: (stage: string) => void) {
   if (session) return session;
@@ -171,7 +188,7 @@ async function renderHome() {
     <div class="cols">
       <div class="col">
         <div class="card balance-card">
-          <p class="muted">Balance</p><p class="balance" data-testid="balance">…</p><p class="muted small">Ready to receive</p>
+          <p class="muted">Balance</p><p class="balance" data-testid="balance" aria-busy="true">…</p><p class="muted small" data-testid="private">Ready to receive</p>
           <div class="row-actions"><a class="button" href="#/request" data-testid="charge">Request</a><a class="button secondary" href="#/pay" data-testid="pay-action">Pay</a></div>
         </div>
         <div class="card" id="links"><h2>Your requests</h2><ul id="links-list"><li class="muted small">Loading…</li></ul></div>
@@ -184,10 +201,24 @@ async function renderHome() {
       </div>
     </div>`;
   document.getElementById("recovery")!.addEventListener("click", saveRecovery);
+  // The remembered balance stays marked busy until the fresh one replaces it.
+  const drawBalance = (kept: bigint, cash: bigint, fresh: boolean) => {
+    setText("[data-testid=balance]", `${usdc(kept + cash)} USDC`);
+    if (fresh) document.querySelector("[data-testid=balance]")?.removeAttribute("aria-busy");
+    setText("[data-testid=private]", kept > 0n ? `${usdc(kept)} USDC in your private balance` : "Ready to receive");
+  };
+  const seen = lastBalance(saved);
+  if (seen) drawBalance(seen.kept, seen.cash, false);
   const pay = await connect(saved);
   pay.balance().then(
-    ({ usdc: value }) => setText("[data-testid=balance]", `${usdc(value)} USDC`),
-    () => setText("[data-testid=balance]", "—"),
+    ({ usdc: kept, cash }) => {
+      drawBalance(kept, cash, true);
+      rememberBalance(saved, kept, cash);
+    },
+    () => {
+      if (!seen) setText("[data-testid=balance]", "—");
+      document.querySelector("[data-testid=balance]")?.removeAttribute("aria-busy");
+    },
   );
   const tagBox = document.getElementById("tag-box")!;
   const sentList = document.getElementById("sent-list")!;

@@ -89,7 +89,7 @@ async function onChain(hash: string) {
   return ((await response.json()) as { result: { status: string } }).result.status;
 }
 async function balance(who: string, page: Page) {
-  await page.locator("[data-testid=balance]:not(:text('…'))").waitFor({ timeout: 300_000 });
+  await page.locator("[data-testid=balance]:not([aria-busy])").waitFor({ timeout: 300_000 });
   const text = (await page.getByTestId("balance").textContent())!;
   log(who, `balance ${text}`);
   return text;
