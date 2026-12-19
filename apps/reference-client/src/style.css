@@ -21,3 +21,10 @@ footer { text-align: center; font-size: 12px; color: #8a8e98; padding: 24px; }
 .checks { padding-left: 18px; line-height: 1.6; }
 button.inline { width: auto; padding: 8px 14px; font-size: 14px; margin: 0 8px 6px 0; }
 label.file { display: inline; margin: 0; color: #2d3a8c; text-decoration: underline; cursor: pointer; }
+.card[hidden] { display: none; }
+.small-balance { font-size: 24px; }
+.tag.new { background: #fff4e0; color: #8a5300; }
+.notice { background: #fff4e0; color: #6b4100; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+a.button { display: block; margin-top: 8px; padding: 12px; text-align: center; font-weight: 600; color: #fff; background: #2d3a8c; border-radius: 12px; text-decoration: none; }
+.decline { margin-top: 10px; text-align: center; }
+.decline button.inline { background: #fff; color: #2d3a8c; border: 1px solid #c9cde0; }

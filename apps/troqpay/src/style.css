@@ -113,3 +113,9 @@ label.file { color: var(--action); font-weight: 600; text-decoration: underline;
 details { margin-top: 4px; font-size: 13px; color: var(--muted); }
 summary { cursor: pointer; font-weight: 500; }
 details p { word-break: break-all; margin: 6px 0 0; }
+
+/* Requests sent to this account's Umbu tag */
+.section[hidden] { display: none; }
+.chip { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #fff4e0; color: #8a5300; font-size: 12px; font-weight: 600; }
+.notice { margin: 0 0 16px; padding: 12px 16px; border-radius: var(--radius); background: #fff4e0; color: #6b4100; font-size: 14px; }
+.actions.decline { justify-content: center; margin: 12px 0 0; }
