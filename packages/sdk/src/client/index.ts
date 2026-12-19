@@ -12,7 +12,7 @@ import type * as Spp from "spp-sdk";
 
 import { type Capabilities, capabilities } from "../network/capabilities.ts";
 import { tokenBalance, vaultPrice } from "../network/reads.ts";
-import { encodeSignedRequest, newRequest, type PaymentRequest, quoteProblem, type Settlement, signRequest, valueOf, verifyRequest } from "../requests/index.ts";
+import { encodeSignedRequest, newRequest, type PaymentRequest, quoteProblem, type Settlement, sharesFor, signRequest, toUnits, valueOf, verifyRequest } from "../requests/index.ts";
 import {
   disclosurePurpose,
   disclosureVkHash,
@@ -28,11 +28,13 @@ import { proveSession } from "../session.ts";
 import { checkSentRequests, parseTag, type SentRequest, type SentRequestView } from "../tags.ts";
 import { type Announced, checkService, type NetworkDeployment, TESTNET } from "./deployment.ts";
 import { UmbuError } from "./errors.ts";
+import { poolDeposits, topUpPlan } from "./plan.ts";
 import { type Journal, journalKey, landedPayment, memoryJournal, type PendingPayment } from "./resume.ts";
 import { relayedSigner, sppSigner, type Wallet } from "./wallet.ts";
 
 export * from "./deployment.ts";
 export * from "./errors.ts";
+export * from "./plan.ts";
 export * from "./resume.ts";
 export * from "./wallet.ts";
 
@@ -62,8 +64,6 @@ export interface ConnectOptions {
 
 const fallbackJournal = memoryJournal();
 
-/** Top-ups go up to the next multiple of 100 USDC, so the deposit does not reveal the payment. */
-export const TOP_UP_STEP = 1_000_000_000n;
 
 export interface Quote {
   amount: string;
@@ -430,18 +430,70 @@ export class Umbu {
     return account.pool({ poolContract: this.settlement.pool });
   }
 
+  /** The USDC this account holds outside the private balance. */
+  private cashUsdc(): Promise<bigint> {
+    const [code, issuer] = this.settlement.currency.split(":");
+    return tokenBalance(this.server, Networks.TESTNET, new Asset(code, issuer).contractId(Networks.TESTNET), this.address);
+  }
+
+  /** Vault shares in the wallet, outside the pool: left by a move into the private balance that stopped halfway. */
+  private looseShares(): Promise<bigint> {
+    return tokenBalance(this.server, Networks.TESTNET, this.settlement.asset, this.address);
+  }
+
   /**
    * The protected balance: vault shares in the pool and what they redeem for,
-   * in USDC units; and `cash`, the USDC the account holds outside it.
+   * in USDC units; and `cash`, what the account holds outside it, in USDC (its
+   * USDC, and any vault shares a move into the pool left in the wallet).
    */
   async balance(): Promise<{ shares: bigint; usdc: bigint; cash: bigint }> {
-    const [code, issuer] = this.settlement.currency.split(":");
-    const cash = await tokenBalance(this.server, Networks.TESTNET, new Asset(code, issuer).contractId(Networks.TESTNET), this.address).catch(() => 0n);
+    const [usdcCash, loose] = await Promise.all([this.cashUsdc().catch(() => 0n), this.looseShares().catch(() => 0n)]);
     const pool = await this.pool();
     const shares = (await pool.balance()) + (await pool.pendingBalance());
-    if (shares === 0n) return { shares, usdc: 0n, cash };
+    if (shares === 0n && loose === 0n) return { shares, usdc: 0n, cash: usdcCash };
     const price = await vaultPrice(this.server, Networks.TESTNET, this.settlement.asset);
-    return { shares, usdc: valueOf(shares, price.supply, price.funds), cash };
+    return { shares, usdc: valueOf(shares, price.supply, price.funds), cash: usdcCash + valueOf(loose, price.supply, price.funds) };
+  }
+
+  /**
+   * Adds USDC from this account to its private balance, all of it when no
+   * amount is given: it goes into the vault, invested at once, and its shares
+   * into the pool, where it stays private and earns until it is paid out.
+   * Money that enters long before it is paid is harder to match to the
+   * payment. Vault shares a stopped move left in the wallet go in too.
+   * Returns the USDC added and the shares the pool now holds for it.
+   */
+  async add(amount?: bigint): Promise<{ added: bigint; shares: bigint }> {
+    const [usdcCash, loose] = await Promise.all([this.cashUsdc(), this.looseShares()]);
+    const added = amount ?? usdcCash;
+    if (added < 0n || added > usdcCash) throw new UmbuError("NotEnough", "this account holds less USDC than that");
+    if (added === 0n && loose === 0n) throw new UmbuError("NothingToAdd", "there is no USDC to add");
+    this.stage("Adding to your balance");
+    if (added > 0n) await this.depositInVault(added);
+    const shares = await this.intoPool();
+    this.stage("Added");
+    return { added, shares };
+  }
+
+  /**
+   * What paying a request costs, before paying it: `fee`, the pool's fee on
+   * the transactions the payment takes, in USDC at the vault's price; and
+   * `topUp`, the USDC that moves into the private balance first when it is
+   * short (rounded up to 100 USDC; 0 when it is not). Estimates: the share
+   * price moves until the payment is sent.
+   */
+  async estimate(id: string): Promise<{ amount: bigint; fee: bigint; topUp: bigint }> {
+    const opened = await this.requests.open(id);
+    const amount = toUnits(opened.request.amount);
+    const price = await vaultPrice(this.server, Networks.TESTNET, this.settlement.asset);
+    const shares = sharesFor(amount, price.supply, price.funds);
+    const pool = await this.pool();
+    const [inPool, fee, inWallet] = await Promise.all([pool.balance(), pool.fee(), this.looseShares()]);
+    const fees = inPool > shares ? await pool.estimate(shares).then((estimate) => estimate.fees, () => 2n * fee) : 2n * fee;
+    const plan = topUpPlan({ shares, fees, inPool, inWallet, price });
+    // Moving in costs one deposit; the new note then pays in one transfer.
+    const paid = plan.movesIn ? 2n * fee : fees;
+    return { amount, fee: valueOf(paid, price.supply, price.funds), topUp: plan.deposit };
   }
 
   /** Deposits USDC into the vault, invested at once; the shares land in the wallet. */
@@ -469,26 +521,35 @@ export class Umbu {
     const have = await pool.balance();
     // The estimate needs notes to spend; with too few, count two transactions' fees.
     const fees = have > shares ? await pool.estimate(shares).then((estimate) => estimate.fees, async () => 2n * (await pool.fee())) : 2n * (await pool.fee());
-    const needed = shares + fees;
-    if (have >= needed) return 0n;
+    if (have >= shares + fees) return 0n;
     this.stage("Adding to your balance");
-    const vault = this.settlement.asset;
-    let loose = await tokenBalance(this.server, Networks.TESTNET, vault, this.address);
-    let deposited = 0n;
-    if (have + loose < needed) {
-      const price = await vaultPrice(this.server, Networks.TESTNET, vault);
-      // One extra fee of margin: the price moves between the read and the deposit.
-      const value = valueOf(needed - have - loose, price.supply, price.funds) + 10_000_000n;
-      deposited = ((value + TOP_UP_STEP - 1n) / TOP_UP_STEP) * TOP_UP_STEP;
-      await this.depositInVault(deposited);
-      loose = await tokenBalance(this.server, Networks.TESTNET, vault, this.address);
-    }
-    // The pool takes its fee on top of what it credits.
-    const result = await pool.deposit(loose - (await pool.fee()));
-    if (result.status !== "ok") throw new UmbuError("TopUpFailed", result.message ?? `the deposit ended ${result.status}`);
+    const inWallet = await this.looseShares();
+    const price = inWallet + have < shares + fees ? await vaultPrice(this.server, Networks.TESTNET, this.settlement.asset) : { supply: 1n, funds: 1n };
+    const plan = topUpPlan({ shares, fees, inPool: have, inWallet, price });
+    if (plan.deposit > 0n) await this.depositInVault(plan.deposit);
+    await this.intoPool();
     pool = await this.pool();
-    if ((await pool.balance()) < needed) throw new UmbuError("TopUpFailed", "the deposit did not show in the balance");
-    return deposited;
+    if ((await pool.balance()) < plan.needed) throw new UmbuError("TopUpFailed", "the deposit did not show in the balance");
+    return plan.deposit;
+  }
+
+  /**
+   * Puts the vault shares in the wallet into the pool, in as few deposits as
+   * the pool's limits allow; the pool takes its fee on top of each one.
+   * Returns the shares credited.
+   */
+  private async intoPool(): Promise<bigint> {
+    const pool = await this.pool();
+    const [info, loose] = await Promise.all([pool.poolInfo(), this.looseShares()]);
+    const deposits = poolDeposits(loose, info.fee, info.minimumDepositAmount, info.maximumDepositAmount);
+    if (!deposits.length) throw new UmbuError("TooLittle", "too little to move into the private balance");
+    let credited = 0n;
+    for (const amount of deposits) {
+      const result = await pool.deposit(amount);
+      if (result.status !== "ok") throw new UmbuError("TopUpFailed", result.message ?? `the deposit ended ${result.status}`);
+      credited += amount;
+    }
+    return credited;
   }
 
   private get journal(): Journal {

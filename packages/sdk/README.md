@@ -74,6 +74,18 @@ const waiting = await pay.requests.inbox(); // each one checked against its paye
 // await pay.requests.decline(waiting[0].id, { block: true });
 ```
 
+Payments come from the private balance. Money the account holds outside it
+(test USDC, or vault shares left by a move that stopped halfway) goes in with
+`add`, ideally well before paying: an amount that enters and leaves at once is
+easier to link than one that waited in the pool. `pay` still moves in what a
+payment is short of, so `add` is a choice, never a step a payment needs.
+
+```ts
+const { usdc, cash } = await pay.balance(); // private, and outside it, in USDC units
+await pay.add(); // all of `cash`; pay.add(500_000_000n) adds 50 USDC
+const { fee, topUp } = await pay.estimate(id); // before paying: the pool fee, and what pay(id) adds first
+```
+
 `Umbu.verifyReceipt` checks a shared receipt with no account. The
 [SDK guide](https://github.com/umbufi/umbu/blob/main/docs/sdk-guide.md) builds a
 whole page from an empty folder, step by step. The
