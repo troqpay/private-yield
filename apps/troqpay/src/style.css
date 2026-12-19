@@ -24,7 +24,7 @@ body { margin: 0; }
 .top, main, footer { max-width: 28rem; margin: 0 auto; box-sizing: border-box; }
 .top { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
 .avatar[hidden] { display: none; }
-.avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: var(--ice); color: var(--action); font-size: 13px; font-weight: 600; }
+.avatar { text-decoration: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: var(--ice); color: var(--action); font-size: 13px; font-weight: 600; }
 main { padding: 20px 20px 8px; }
 footer { padding: 24px 20px 32px; text-align: center; font-size: 12px; color: var(--muted); }
 svg.icon { width: 16px; height: 16px; flex: none; }
@@ -66,6 +66,14 @@ h2 { font-size: 20px; line-height: 1.2; font-weight: 600; margin: 0; }
 .btn:hover { background: var(--action-hover); transform: scale(1.015); }
 .btn:active { background: var(--action-active); transform: scale(0.985); }
 .btn[hidden] { display: none; }
+a.btn { box-sizing: border-box; text-decoration: none; }
+.btn.secondary { color: var(--action); background: #fff; border: 1px solid color-mix(in oklab, var(--action) 55%, transparent); }
+.btn.secondary:hover { background: var(--ice); }
+.btn.danger { background: var(--destructive); }
+.btn.danger:hover { background: #a83533; }
+/* A quieter action under the main one. */
+.text-btn { display: block; width: 100%; min-height: 44px; margin-top: 8px; padding: 0; font: inherit; font-size: 15px; font-weight: 600; color: var(--action); background: none; border: 0; cursor: pointer; }
+.text-btn:hover { text-decoration: underline; text-underline-offset: 4px; }
 .btn:disabled { opacity: 0.5; cursor: default; transform: none; }
 
 /* Fields. */
@@ -74,6 +82,7 @@ h2 { font-size: 20px; line-height: 1.2; font-weight: 600; margin: 0; }
 .field { display: block; margin-bottom: 14px; font-size: 14px; font-weight: 500; }
 .field input, .field select { display: block; width: 100%; box-sizing: border-box; height: 44px; margin-top: 6px; padding: 0 16px; font: inherit; font-size: 16px; font-weight: 400; color: var(--ink); background: #fff; border: 1px solid var(--input); border-radius: var(--radius); }
 .field input:focus, .field select:focus { outline: none; border-color: var(--action); box-shadow: 0 0 0 4px color-mix(in oklab, var(--action) 18%, transparent); }
+.hint { display: block; margin-top: 6px; font-size: 13px; font-weight: 400; color: var(--muted); }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 label.file { color: var(--action); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 
@@ -104,9 +113,15 @@ label.file { color: var(--action); font-weight: 600; text-decoration: underline;
 .stage { margin: 0; font-size: 15px; font-weight: 600; }
 .spinner { width: 20px; height: 20px; flex: none; border-radius: 999px; border: 2px solid color-mix(in oklab, var(--action) 25%, transparent); border-top-color: var(--action); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.done { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 16px; border-radius: var(--radius); background: #e4f5ec; color: var(--success); }
-.done svg.icon { width: 24px; height: 24px; }
-.done .stage { color: var(--success); }
+/* After a charge or a payment, as the App's confirmation screens. */
+.success { margin: 28px 0 24px; text-align: center; }
+.success-icon { display: inline-grid; place-items: center; width: 64px; height: 64px; margin-bottom: 14px; border-radius: 999px; background: #e4f5ec; color: var(--success); }
+.success-icon.ready { background: var(--ice); color: var(--action); }
+.success-icon svg.icon { width: 30px; height: 30px; }
+.success .label { font-weight: 600; color: var(--ink); }
+.success .balance { margin: 8px 0 10px; }
+.share { margin: 0 0 24px; }
+.share .link { margin-top: 10px; }
 .verdict { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; padding: 14px 16px; border-radius: var(--radius); background: #e4f5ec; color: var(--success); font-weight: 600; }
 .verdict.bad { background: #fff5f5; color: var(--destructive); }
 .verdict svg.icon { width: 22px; height: 22px; }
@@ -114,8 +129,21 @@ details { margin-top: 4px; font-size: 13px; color: var(--muted); }
 summary { cursor: pointer; font-weight: 500; }
 details p { word-break: break-all; margin: 6px 0 0; }
 
-/* Requests sent to this account's Umbu tag */
-.section[hidden] { display: none; }
+/* What waits for the customer, on top of the home, as the App's tasks. */
+.section[hidden], .tasks[hidden], #act[hidden], .confirm[hidden] { display: none; }
+.tasks { margin: 0 0 24px; padding: 4px 16px; border: 1px solid var(--border); border-radius: var(--radius); }
 .chip { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #fff4e0; color: #8a5300; font-size: 12px; font-weight: 600; }
-.notice { margin: 0 0 16px; padding: 12px 16px; border-radius: var(--radius); background: #fff4e0; color: #6b4100; font-size: 14px; }
-.actions.decline { justify-content: center; margin: 12px 0 0; }
+.notice { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; padding: 12px 16px; border-radius: var(--radius); background: #fff4e0; color: #6b4100; font-size: 14px; }
+.notice svg.icon { width: 18px; height: 18px; margin-top: 1px; }
+.confirm { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); }
+.confirm .muted { margin-top: 4px; }
+.confirm-actions { display: grid; gap: 10px; margin-top: 16px; }
+.confirm-actions .text-btn { margin-top: 0; }
+form .error, .confirm .error { margin: 10px 0 0; }
+
+/* The account. */
+.tag-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.tag-value { margin: 0; font-family: "Space Grotesk", Inter, sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.subtitle { margin-bottom: 24px; }
+.section form > h2 { margin-bottom: 14px; }
+#tag-form .muted { margin: -4px 0 16px; }

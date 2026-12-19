@@ -48,6 +48,7 @@ async function until(who: string, page: import("playwright-core").Page, selector
 
 try {
   const page = await business("payee", url, "Northwind Supply Ltd", "DE", "[data-testid=balance]");
+  await page.getByTestId("charge").click();
   await page.getByTestId("amount").fill("250");
   await page.getByTestId("reference").fill("INV-2031");
   await page.getByTestId("send-request").click();

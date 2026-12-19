@@ -1,9 +1,10 @@
 // TroqPay on the Umbu network: a business opens its account, asks for
 // payments and pays what it is asked. Everything goes through the SDK
-// package; the screens speak of money, never of how it moves. A charge sent to
-// this account's Umbu tag shows under "Requests for you" and is paid with
-// Umbu after the customer approves it; a payment link from any member app can
-// also be pasted here.
+// package; the screens speak of money, never of how it moves. The home follows
+// the TroqPay App: what waits for the customer on top (charges sent to its Umbu
+// tag, paid with Umbu only after it approves them), then the balance, the
+// actions and the activity. Each action opens its own screen; a payment link
+// from any member app can also be pasted under Pay.
 import { Keypair } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import { keypairWallet, parseTag, Umbu, UmbuError, type ReceiptBundle, readReceiptLink, type SentRequest } from "@umbufi/sdk";
@@ -64,6 +65,9 @@ const ICONS = {
   check: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
   cross: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
   copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  at: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
 };
 const icon = (name: keyof typeof ICONS, extra = "") =>
   `<svg class="icon ${extra}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -98,13 +102,37 @@ async function connect(saved: Saved) {
 const follow = (pay: Umbu, target: Element) => {
   pay.options.onStage = (text) => (target.textContent = WORDS[text] ?? text);
 };
+/** Writes into an element of the screen, if the customer has not left it meanwhile. */
+const setText = (selector: string, text: string) => {
+  const element = document.querySelector(selector);
+  if (element) element.textContent = text;
+};
 
-function showError(error: unknown) {
+/** Shows the error next to what failed, replacing the one shown before. */
+function showError(error: unknown, where: Element = app) {
   console.error(error);
   const message = error instanceof UmbuError ? error.message : "Something went wrong. Try again.";
+  where.querySelector(":scope > .error")?.remove();
   // The message is escaped by html().
   // nosemgrep: typescript.react.security.audit.react-unsanitized-method.react-unsanitized-method
-  app.insertAdjacentHTML("beforeend", `<p class="error" data-testid="error">${html(message)}</p>`);
+  where.insertAdjacentHTML("beforeend", `<p class="error" data-testid="error">${html(message)}</p>`);
+}
+
+/** Copy buttons carry what they copy; their last text node says so. */
+function copyButtons(root: ParentNode) {
+  root.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((button) =>
+    button.addEventListener("click", () => void navigator.clipboard.writeText(button.dataset.copy!).then(() => (button.lastChild!.textContent = "Copied"))),
+  );
+}
+
+/** Charges sent to this account's tag, kept fresh while the list is on screen. */
+function watchInbox(pay: Umbu, list: HTMLElement, draw: (waiting: SentRequest[]) => void) {
+  const refresh = async () => {
+    const waiting = await pay.requests.inbox().catch(() => null);
+    if (waiting && document.body.contains(list)) draw(waiting);
+  };
+  void refresh();
+  const polling = setInterval(() => (document.body.contains(list) ? void refresh() : clearInterval(polling)), 5000);
 }
 
 /** The recovery file opens this account in another browser: the wallet's seed and the app's own list. */
@@ -181,32 +209,35 @@ async function renderActivate() {
   }
 }
 
-/** A payment link in the activity list: what it asks, its state and what to do with it. */
+/** A charge in the activity list: what it asks, its state and what to do with it. */
 function requestRow(item: Saved["requests"][number], now: string) {
   const paid = now === "paid";
   const meta = [STATUS[now]?.[0], item.sentTo ? `Sent to @${item.sentTo}` : "Payment link"].filter(Boolean).join(" · ");
   const actions = paid
     ? `<div class="receipt"><button type="button" class="pill small" data-receipt="${item.id}" data-testid="receipt">${icon("shield")}Share proof of payment</button></div>`
-    : `<div class="link"><input readonly value="${html(item.link)}" aria-label="Payment link" data-testid="link"><button type="button" class="pill small" data-copy="${html(item.link)}">${icon("copy")}Copy</button></div>`;
+    : now === "open"
+      ? `<button type="button" class="pill small" data-copy="${html(item.link)}" data-testid="copy-link">${icon("copy")}Copy link</button>`
+      : "";
   return `<li>
     <div class="item-row">
       <span class="item-icon">${icon("in")}</span>
       <span><span class="item-title">${html(item.reference)}</span><span class="item-meta">${html(meta)}</span></span>
       <span class="item-amount ${paid ? "in" : ""}">${paid ? "+" : ""}${html(trim(item.amount))} USDC</span>
     </div>
-    <div class="item-actions">${actions}</div>
+    ${actions ? `<div class="item-actions">${actions}</div>` : ""}
   </li>`;
 }
 
-/** A request a payee sent to this account's tag, waiting for the customer's approval. */
+/** A charge a payee sent to this account's tag, waiting for the customer's approval. */
 const sentRow = (item: SentRequest) => `<li data-testid="sent-request">
     <div class="item-row">
       <span class="item-icon">${icon("out")}</span>
       <span><span class="item-title">${html(item.request.payee.name)}</span><span class="item-meta">${html(item.request.reference)}${item.newContact ? ` · <span class="chip" data-testid="new-contact">New contact</span>` : ""}</span></span>
       <span class="item-amount">${html(trim(item.request.amount))} USDC</span>
     </div>
-    <div class="item-actions"><a class="pill small primary" href="#/pay/${item.id}" data-testid="review">Review</a></div>
+    <div class="item-actions"><a class="pill small" href="#/pay/${item.id}" data-testid="review">Review</a></div>
   </li>`;
+const nothingToPay = `<li class="empty"><p class="muted">Nothing to pay. Charges sent to your Umbu tag show here.</p></li>`;
 
 /** A payment made from here. */
 const paymentRow = (item: NonNullable<Saved["payments"]>[number]) => `<li>
@@ -220,6 +251,20 @@ const paymentRow = (item: NonNullable<Saved["payments"]>[number]) => `<li>
 async function renderHome() {
   const saved = load()!;
   app.innerHTML = `
+    <ul class="activity tasks" id="tag-task" hidden>
+      <li data-testid="tag-task">
+        <div class="item-row">
+          <span class="item-icon">${icon("at")}</span>
+          <span><span class="item-title">Choose your Umbu tag</span><span class="item-meta">Charges sent to it come here for your approval.</span></span>
+          <span></span>
+        </div>
+        <div class="item-actions"><a class="pill small" href="#/account" data-testid="choose-tag">Choose</a></div>
+      </li>
+    </ul>
+    <section class="section" id="sent" hidden aria-labelledby="sent-label">
+      <h2 id="sent-label">Charges to pay</h2>
+      <ul class="activity" id="sent-list"></ul>
+    </section>
     <section class="hero" aria-labelledby="balance-label">
       <p class="label" id="balance-label">Total balance</p>
       <div class="hero-row">
@@ -229,198 +274,275 @@ async function renderHome() {
       <p class="note" data-testid="private"></p>
     </section>
     <nav class="actions" aria-label="Actions">
-      <button type="button" class="pill primary" id="charge">${icon("charge")}Charge</button>
-      <button type="button" class="pill" id="pay-action" data-testid="pay-action">${icon("out")}Pay</button>
-      <button type="button" class="pill" id="recovery" data-testid="recovery">${icon("download")}Recovery file</button>
+      <a class="pill primary" href="#/charge" data-testid="charge">${icon("charge")}Charge</a>
+      <a class="pill" href="#/pay" data-testid="pay-action">${icon("out")}Pay</a>
     </nav>
-    <section class="section" id="tag-box" data-testid="tag-box"></section>
-    <section class="section" id="sent" hidden>
-      <h2>Requests for you</h2>
-      <ul class="activity" id="sent-list"></ul>
-    </section>
-    <form id="pay-link" class="section">
-      <h2>Pay a link</h2>
-      <label class="field">Payment link<input name="link" required autocomplete="off" placeholder="Paste the link you got" data-testid="pay-link"></label>
-      <button class="btn" data-testid="open-link">Open</button>
-    </form>
-    <form id="request" class="section">
-      <h2>New charge</h2>
+    <section class="section">
+      <h2>Recent activity</h2>
+      <ul class="activity" id="links"></ul>
+    </section>`;
+  const pay = await connect(saved);
+  pay.balance().then(
+    ({ usdc: kept, cash }) => {
+      setText("[data-testid=balance]", `${usdc(kept + cash)} USDC`);
+      const note = document.querySelector("[data-testid=private]");
+      if (note && kept > 0n) note.innerHTML = `${icon("shield")}<span>${html(usdc(kept))} USDC in your private balance</span>`;
+    },
+    () => setText("[data-testid=balance]", "—"),
+  );
+  pay.tag.get().then(
+    (tag) => {
+      const task = document.getElementById("tag-task");
+      if (task) task.hidden = !!tag;
+    },
+    () => {},
+  );
+  const sent = document.getElementById("sent")!;
+  const sentList = document.getElementById("sent-list")!;
+  watchInbox(pay, sentList, (waiting) => {
+    sent.hidden = waiting.length === 0;
+    sentList.innerHTML = waiting.map(sentRow).join("");
+  });
+  const links = document.getElementById("links")!;
+  const now = load()!;
+  const requests = await Promise.all(now.requests.map(async (item) => ({ at: item.at ?? 0, row: requestRow(item, await status(item.id)) })));
+  const rows = [...requests, ...(now.payments ?? []).map((item) => ({ at: item.at, row: paymentRow(item) }))].sort((a, b) => b.at - a.at);
+  links.innerHTML = rows.length
+    ? rows.map((item) => item.row).join("")
+    : `<li class="empty"><p class="muted">No activity yet. Charges you create and payments you make show here.</p></li>`;
+  copyButtons(links);
+  links.querySelectorAll<HTMLButtonElement>("[data-receipt]").forEach((button) =>
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      button.lastChild!.textContent = "Preparing the proof…";
+      try {
+        const { link } = await pay.receipts.share(button.dataset.receipt!, `${location.origin}/`);
+        const box = button.parentElement!;
+        box.innerHTML = `<p class="muted small">Anyone with this link can check the payment. It shows only this payment.</p>
+          <div class="link" style="margin-top: 6px"><input readonly value="${html(link)}" aria-label="Proof of payment link" data-testid="receipt-link"><button type="button" class="pill small" data-copy="${html(link)}">${icon("copy")}Copy</button></div>`;
+        copyButtons(box);
+      } catch (error) {
+        button.disabled = false;
+        button.lastChild!.textContent = "Share proof of payment";
+        showError(error);
+      }
+    }),
+  );
+}
+
+/** A new charge: sent to the payer's Umbu tag, or a link to share. */
+function renderCharge() {
+  const saved = load()!;
+  app.innerHTML = `
+    <a class="back" href="#/">${icon("back")}Home</a>
+    <h1>New charge</h1>
+    <form id="request" class="section form">
+      <label class="field">Who pays<input name="to" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@their_tag" data-testid="to"><span class="hint">Optional. Without it, you get a link to share.</span></label>
       <label class="field">Amount (USDC)<input name="amount" required inputmode="decimal" pattern="[0-9]+([.][0-9]{1,7})?" placeholder="0.00" data-testid="amount"></label>
       <div class="fields">
         <label class="field">Reference<input name="reference" required maxlength="64" placeholder="Invoice number" data-testid="reference"></label>
         <label class="field">Valid for<select name="days" data-testid="days"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></label>
       </div>
-      <label class="field">Who pays (optional)<input name="to" autocomplete="off" placeholder="@their-umbu-tag" data-testid="to"></label>
-      <button class="btn" data-testid="send-request">Create charge</button>
-    </form>
-    <section class="section">
-      <h2>Recent activity</h2>
-      <ul class="activity" id="links"></ul>
-    </section>
-    <p class="muted small">The recovery file opens this account in another browser. Keep it safe: anyone with it can use the account.</p>`;
-  document.getElementById("recovery")!.addEventListener("click", saveRecovery);
-  document.getElementById("pay-action")!.addEventListener("click", () => {
-    const link = document.querySelector<HTMLInputElement>("[data-testid=pay-link]")!;
-    link.scrollIntoView({ behavior: "smooth", block: "center" });
-    link.focus({ preventScroll: true });
-  });
-  document.getElementById("pay-link")!.addEventListener("submit", (event) => {
+      <button class="btn" data-testid="send-request">Create link</button>
+    </form>`;
+  const form = document.getElementById("request") as HTMLFormElement;
+  const to = form.querySelector<HTMLInputElement>("[name=to]")!;
+  const button = form.querySelector("button")!;
+  to.addEventListener("input", () => (button.textContent = to.value.trim() ? "Send charge" : "Create link"));
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const id = requestIdOf(String(new FormData(event.target as HTMLFormElement).get("link")));
-    if (!id) return showError(new UmbuError("NotPaymentLink", "This is not a payment link."));
-    location.hash = `#/pay/${id}`;
-  });
-  document.getElementById("charge")!.addEventListener("click", () => {
-    const amount = document.querySelector<HTMLInputElement>("[data-testid=amount]")!;
-    amount.scrollIntoView({ behavior: "smooth", block: "center" });
-    amount.focus({ preventScroll: true });
-  });
-  const pay = await connect(saved);
-  const tagBox = document.getElementById("tag-box")!;
-  const drawTag = (tag: string | null) => {
-    if (tag) {
-      tagBox.innerHTML = `<h2>Your Umbu tag</h2><div class="link"><input readonly value="@${html(tag)}" aria-label="Your Umbu tag" data-testid="my-tag"><button type="button" class="pill small" id="copy-tag">${icon("copy")}Copy</button></div>
-        <p class="muted small">Anyone you work with can send you a charge with it. It does not show your name or your account.</p>`;
-      const copy = document.getElementById("copy-tag")!;
-      copy.addEventListener("click", () => void navigator.clipboard.writeText(`@${tag}`).then(() => (copy.lastChild!.textContent = "Copied")));
-      return;
-    }
-    tagBox.innerHTML = `<form id="tag-form"><h2>Choose your Umbu tag</h2>
-        <label class="field">Umbu tag<input name="tag" required autocomplete="off" placeholder="@yourbusiness" data-testid="tag-input"></label>
-        <p class="muted small">Share it so others can send you a charge. Letters, numbers and _, no phone or document number.</p>
-        <button class="btn" data-testid="tag-save">Save tag</button></form>`;
-    document.getElementById("tag-form")!.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const button = (event.target as HTMLFormElement).querySelector("button")!;
-      button.disabled = true;
-      try {
-        drawTag(await pay.tag.set(String(new FormData(event.target as HTMLFormElement).get("tag"))));
-      } catch (error) {
-        button.disabled = false;
-        showError(error instanceof UmbuError && error.code === "TagTaken" ? new UmbuError("TagTaken", "This tag is taken. Try another one.") : error);
-      }
-    });
-  };
-  pay.tag.get().then(drawTag, () => drawTag(null));
-  const sent = document.getElementById("sent")!;
-  const drawSent = async () => {
-    const waiting = await pay.requests.inbox().catch(() => null);
-    if (!waiting || !document.body.contains(sent)) return;
-    sent.hidden = waiting.length === 0;
-    document.getElementById("sent-list")!.innerHTML = waiting.map(sentRow).join("");
-  };
-  void drawSent();
-  // New charges show while this screen is open.
-  const polling = setInterval(() => (document.body.contains(sent) ? void drawSent() : clearInterval(polling)), 5000);
-  const links = document.getElementById("links")!;
-  const drawLinks = async () => {
-    const now = load()!;
-    const requests = await Promise.all(now.requests.map(async (item) => ({ at: item.at ?? 0, row: requestRow(item, await status(item.id)) })));
-    const rows = [...requests, ...(now.payments ?? []).map((item) => ({ at: item.at, row: paymentRow(item) }))].sort((a, b) => b.at - a.at);
-    links.innerHTML = rows.length
-      ? rows.map((item) => item.row).join("")
-      : `<li class="empty"><p class="muted">No activity yet. Payment links you create and payments you make show here.</p></li>`;
-    links.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((button) =>
-      button.addEventListener("click", () => void navigator.clipboard.writeText(button.dataset.copy!).then(() => (button.lastChild!.textContent = "Copied"))),
-    );
-    links.querySelectorAll<HTMLButtonElement>("[data-receipt]").forEach((button) =>
-      button.addEventListener("click", async () => {
-        button.disabled = true;
-        button.lastChild!.textContent = "Preparing the proof…";
-        try {
-          const { link } = await pay.receipts.share(button.dataset.receipt!, `${location.origin}/`);
-          button.parentElement!.innerHTML = `<p class="muted small">Anyone with this link can check the payment. It shows only this payment.</p>
-            <div class="link" style="margin-top: 6px"><input readonly value="${html(link)}" aria-label="Proof of payment link" data-testid="receipt-link"><button type="button" class="pill small" data-copy-receipt>${icon("copy")}Copy</button></div>`;
-          const copy = links.querySelector<HTMLButtonElement>("[data-copy-receipt]")!;
-          copy.addEventListener("click", () => void navigator.clipboard.writeText(link).then(() => (copy.lastChild!.textContent = "Copied")));
-        } catch (error) {
-          button.disabled = false;
-          button.lastChild!.textContent = "Share proof of payment";
-          showError(error);
-        }
-      }),
-    );
-  };
-  void drawLinks();
-  pay.balance().then(
-    ({ usdc: kept, cash }) => {
-      document.querySelector("[data-testid=balance]")!.textContent = `${usdc(kept + cash)} USDC`;
-      if (kept > 0n) document.querySelector("[data-testid=private]")!.innerHTML = `${icon("shield")}<span>${html(usdc(kept))} USDC in your private balance</span>`;
-    },
-    () => (document.querySelector("[data-testid=balance]")!.textContent = "—"),
-  );
-  document.getElementById("request")!.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const form = new FormData(event.target as HTMLFormElement);
-    const button = (event.target as HTMLFormElement).querySelector("button")!;
-    const to = String(form.get("to") ?? "").trim();
-    if (to && !parseTag(to)) return showError(new UmbuError("BadTag", "This is not an Umbu tag. It looks like @name."));
+    const values = new FormData(form);
+    const tag = String(values.get("to") ?? "").trim();
+    if (tag && !parseTag(tag)) return showError(new UmbuError("BadTag", "This is not an Umbu tag. It looks like @name."), form);
     button.disabled = true;
     try {
+      const pay = await connect(saved);
       const created = await pay.requests.create({
-        amount: String(form.get("amount")),
-        reference: String(form.get("reference")).trim(),
-        expiresIn: Number(form.get("days")) * 86_400,
+        amount: String(values.get("amount")),
+        reference: String(values.get("reference")).trim(),
+        expiresIn: Number(values.get("days")) * 86_400,
         payee: { name: saved.name, country: saved.country },
       });
       const request: Saved["requests"][number] = { id: created.id, link: created.link, amount: created.signed.request.amount, reference: created.signed.request.reference, at: Date.now() };
       save({ ...load()!, requests: [request, ...load()!.requests] });
-      (event.target as HTMLFormElement).reset();
       // The charge exists with its link; sending it is one more step that can fail on its own.
-      if (to) {
+      let problem = "";
+      if (tag) {
         try {
-          request.sentTo = await pay.requests.send(created.id, to);
+          request.sentTo = await pay.requests.send(created.id, tag);
           const now = load()!;
           save({ ...now, requests: now.requests.map((item) => (item.id === created.id ? request : item)) });
         } catch (error) {
-          showError(error instanceof UmbuError && error.code === "UnknownTag" ? new UmbuError("UnknownTag", `No one has the tag ${to}. The charge was created; share its link instead.`) : error);
+          problem =
+            error instanceof UmbuError && error.code === "UnknownTag"
+              ? `No one has the tag @${parseTag(tag)}. Share the link instead.`
+              : "The charge could not be sent. Share the link instead.";
         }
       }
-      await drawLinks();
+      showCharge(request, problem);
     } catch (error) {
-      showError(error);
-    } finally {
       button.disabled = false;
+      showError(error, form);
     }
   });
 }
 
+function showCharge(request: Saved["requests"][number], problem: string) {
+  const link = `<div class="link"><input readonly value="${html(request.link)}" aria-label="Payment link" data-testid="link"><button type="button" class="pill small" data-copy="${html(request.link)}">${icon("copy")}Copy</button></div>`;
+  const sent = !!request.sentTo;
+  app.innerHTML = `
+    <section class="success">
+      <span class="success-icon ${sent ? "" : "ready"}">${icon(sent ? "check" : "link")}</span>
+      <p class="label" data-testid="charge-result">${sent ? "Charge sent" : "Link ready"}</p>
+      <p class="balance">${html(trim(request.amount))} USDC</p>
+      <p class="muted">${sent ? `To @${html(request.sentTo!)}. They approve it in their own app.` : "Send it to whoever pays. They pay with Umbu, from the app they already use."}</p>
+    </section>
+    ${problem ? `<p class="notice">${icon("alert")}<span>${html(problem)}</span></p>` : ""}
+    ${sent ? `<details class="share"><summary>Share a link instead</summary>${link}</details>` : `<div class="section">${link}</div>`}
+    <a class="btn" href="#/" data-testid="done">Done</a>`;
+  copyButtons(app);
+}
+
+/** Pay: the charges sent to this account's tag, and any payment link pasted here. */
+async function renderPayHub() {
+  const saved = load()!;
+  app.innerHTML = `
+    <a class="back" href="#/">${icon("back")}Home</a>
+    <h1>Pay</h1>
+    <section class="section">
+      <h2>Charges to pay</h2>
+      <ul class="activity" id="sent-list"><li class="empty"><p class="muted">Loading…</p></li></ul>
+    </section>
+    <form id="pay-link" class="section">
+      <h2>Have a payment link?</h2>
+      <label class="field">Payment link<input name="link" required autocomplete="off" placeholder="Paste the link you got" data-testid="pay-link"></label>
+      <button class="btn secondary" data-testid="open-link">Open</button>
+    </form>`;
+  const form = document.getElementById("pay-link") as HTMLFormElement;
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const id = requestIdOf(String(new FormData(form).get("link")));
+    if (!id) return showError(new UmbuError("NotPaymentLink", "This is not a payment link."), form);
+    location.hash = `#/pay/${id}`;
+  });
+  const pay = await connect(saved);
+  const list = document.getElementById("sent-list")!;
+  watchInbox(pay, list, (waiting) => (list.innerHTML = waiting.length ? waiting.map(sentRow).join("") : nothingToPay));
+}
+
+/** The account: its Umbu tag and the recovery file. */
+async function renderAccount() {
+  const saved = load()!;
+  app.innerHTML = `
+    <a class="back" href="#/">${icon("back")}Home</a>
+    <h1>${html(saved.name)}</h1>
+    <p class="muted subtitle">${html(country(saved.country))}</p>
+    <section class="section account" id="tag-box" data-testid="tag-box"><h2>Your Umbu tag</h2><p class="muted">Loading…</p></section>
+    <section class="section">
+      <h2>Recovery file</h2>
+      <p class="muted small">Opens this account in another browser. Keep it safe: anyone with it can use the account.</p>
+      <button type="button" class="pill" id="recovery" data-testid="recovery">${icon("download")}Download recovery file</button>
+    </section>`;
+  document.getElementById("recovery")!.addEventListener("click", saveRecovery);
+  const pay = await connect(saved);
+  const tagBox = document.getElementById("tag-box")!;
+  const why = "Give it to whoever charges you: their charges come to this app for your approval. It never shows your name or account.";
+  const drawTag = (tag: string | null) => {
+    if (!document.body.contains(tagBox)) return;
+    if (tag) {
+      tagBox.innerHTML = `<h2>Your Umbu tag</h2>
+        <div class="tag-row"><p class="tag-value" data-testid="my-tag">@${html(tag)}</p><button type="button" class="pill small" data-copy="@${html(tag)}">${icon("copy")}Copy</button></div>
+        <p class="muted small">${why}</p>`;
+      copyButtons(tagBox);
+      return;
+    }
+    tagBox.innerHTML = `<form id="tag-form"><h2>Choose your Umbu tag</h2>
+        <label class="field">Umbu tag<input name="tag" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@yourname" data-testid="tag-input"></label>
+        <p class="muted small">${why}</p>
+        <button class="btn" data-testid="tag-save">Save tag</button></form>`;
+    const form = document.getElementById("tag-form") as HTMLFormElement;
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = form.querySelector("button")!;
+      button.disabled = true;
+      try {
+        drawTag(await pay.tag.set(String(new FormData(form).get("tag"))));
+      } catch (error) {
+        button.disabled = false;
+        const code = error instanceof UmbuError ? error.code : "";
+        showError(
+          code === "TagTaken"
+            ? new UmbuError("TagTaken", "This tag is taken. Try another one.")
+            : code === "BadTag"
+              ? new UmbuError("BadTag", "Use 3 to 20 letters, numbers or _, starting with a letter.")
+              : error,
+          form,
+        );
+      }
+    });
+  };
+  pay.tag.get().then(drawTag, () => drawTag(null));
+}
+
 async function renderPay(id: string) {
   const saved = load()!;
-  app.innerHTML = `<a class="back" href="#/">${icon("back")}Home</a><div class="progress"><span class="spinner"></span><p class="stage">Opening the payment link…</p></div>`;
+  app.innerHTML = `<a class="back" href="#/">${icon("back")}Home</a><div class="progress"><span class="spinner"></span><p class="stage">Opening the charge…</p></div>`;
   try {
     const pay = await connect(saved);
     const { request, status: now } = await pay.requests.open(id);
     const payable = now === "open" || now === "paying";
     const amount = trim(request.amount);
+    const name = html(request.payee.name);
     // A charge sent to this account's tag can be declined; one from a payee never paid before says so.
     const sentHere = (await pay.requests.inbox().catch(() => [])).find((item) => item.id === id);
     app.innerHTML = `
       <a class="back" href="#/">${icon("back")}Home</a>
-      <h1>Pay ${html(request.payee.name)}</h1>
+      <h1>Pay ${name}</h1>
       <section class="hero"><p class="label">Amount</p><div class="hero-row"><p class="balance" data-testid="pay-amount">${html(amount)} USDC</p></div></section>
       <dl class="summary">
-        <div><dt>To</dt><dd data-testid="pay-payee">${html(request.payee.name)}</dd></div>
+        <div><dt>To</dt><dd data-testid="pay-payee">${name}</dd></div>
         <div><dt>Country</dt><dd>${html(country(request.payee.country))}</dd></div>
         <div><dt>Reference</dt><dd>${html(request.reference)}</dd></div>
         <div><dt>Valid until</dt><dd>${html(when(request.expiresAt))}</dd></div>
       </dl>
-      ${sentHere?.newContact ? `<p class="notice" data-testid="new-contact-note">You have not paid ${html(request.payee.name)} before. Pay only if you expected this charge.</p>` : ""}
-      <button class="btn" id="pay" data-testid="pay" ${payable ? "" : "disabled"}>${payable ? (pay.unfinished(id) ? "Finish the payment" : "Pay with Umbu") : html(STATUS[now]?.[0] ?? now)}</button>
-      ${sentHere && payable ? `<div class="actions decline"><button type="button" class="pill" id="decline" data-testid="decline">Decline</button><button type="button" class="pill" id="block" data-testid="block">Decline and block</button></div>` : ""}
+      <div id="act">
+        ${sentHere?.newContact && payable ? `<p class="notice" data-testid="new-contact-note">${icon("alert")}<span>You have not paid ${name} before. Pay only if you expected this charge.</span></p>` : ""}
+        <button class="btn" id="pay" data-testid="pay" ${payable ? "" : "disabled"}>${payable ? (pay.unfinished(id) ? "Finish the payment" : "Pay with Umbu") : html(STATUS[now]?.[0] ?? now)}</button>
+        ${sentHere && payable ? `<button type="button" class="text-btn" id="decline" data-testid="decline">Decline</button>` : ""}
+      </div>
+      <div class="confirm" id="confirm" hidden>
+        <p class="stage">Decline this charge?</p>
+        <p class="muted small">If you also block ${name}, their charges stop showing here.</p>
+        <div class="confirm-actions">
+          <button type="button" class="btn secondary" data-testid="decline-confirm">Decline</button>
+          <button type="button" class="btn danger" data-testid="block">Decline and block</button>
+          <button type="button" class="text-btn" data-testid="decline-cancel">Keep it</button>
+        </div>
+      </div>
       <div class="progress" id="progress" hidden><span class="spinner"></span><p class="stage" data-testid="stage"></p></div>`;
-    for (const [button, block] of [["decline", false], ["block", true]] as const)
-      document.getElementById(button)?.addEventListener("click", async () => {
+    const act = document.getElementById("act")!;
+    const confirm = document.getElementById("confirm")!;
+    document.getElementById("decline")?.addEventListener("click", () => {
+      act.hidden = true;
+      confirm.hidden = false;
+    });
+    confirm.querySelector("[data-testid=decline-cancel]")!.addEventListener("click", () => {
+      confirm.hidden = true;
+      act.hidden = false;
+    });
+    for (const [button, block] of [["decline-confirm", false], ["block", true]] as const)
+      confirm.querySelector(`[data-testid=${button}]`)!.addEventListener("click", async () => {
         try {
           await pay.requests.decline(id, { block });
           location.hash = "#/";
         } catch (error) {
-          showError(error);
+          showError(error, confirm);
         }
       });
     document.getElementById("pay")!.addEventListener("click", async (event) => {
       const button = event.target as HTMLButtonElement;
       button.disabled = true;
+      act.hidden = true;
       const progress = document.getElementById("progress")!;
       progress.hidden = false;
       const stage = progress.querySelector(".stage")!;
@@ -432,12 +554,18 @@ async function renderPay(id: string) {
         const kept = load()!;
         const made = { id, amount: request.amount, payee: request.payee.name, reference: request.reference, at: Date.now(), confirmed: done };
         save({ ...kept, payments: [made, ...(kept.payments ?? []).filter((item) => item.id !== id)] });
-        progress.outerHTML = `<div class="done">${icon(done ? "check" : "shield")}<div><p class="stage" data-testid="paid">${done ? "Paid" : "Payment sent. The confirmation is on its way."}</p>
-          <details><summary>Details</summary><p data-testid="paid-tx">${html(paid.transaction)}</p></details></div></div>`;
-        button.hidden = true;
-        document.querySelector(".decline")?.remove();
+        app.innerHTML = `
+          <section class="success">
+            <span class="success-icon">${icon(done ? "check" : "shield")}</span>
+            <p class="label" data-testid="paid">${done ? "Paid" : "Payment sent. The confirmation is on its way."}</p>
+            <p class="balance">${html(amount)} USDC</p>
+            <p class="muted">To ${name} · ${html(request.reference)}</p>
+          </section>
+          <details class="share"><summary>Details</summary><p data-testid="paid-tx">${html(paid.transaction)}</p></details>
+          <a class="btn" href="#/" data-testid="done">Done</a>`;
       } catch (error) {
         button.disabled = false;
+        act.hidden = false;
         progress.hidden = true;
         showError(error);
       }
@@ -479,8 +607,9 @@ async function renderVerify(bundle: ReceiptBundle) {
   }
 }
 
-/** Proof links open #/verify/<proof>, payment links #/pay/<id>; everything else is home. */
+/** Proof links open #/verify/<proof>, payment links #/pay/<id>; the actions and the account have their own screens. */
 async function route() {
+  window.scrollTo(0, 0);
   const receipts = readReceiptLink(location.hash);
   if (receipts) return renderVerify(receipts);
   const saved = load();
@@ -490,7 +619,11 @@ async function route() {
   if (!saved) return renderCreate();
   if (!saved.ready) return renderActivate();
   const paying = /^#\/pay\/([0-9a-f]{64})$/.exec(location.hash);
-  return paying ? renderPay(paying[1]) : renderHome();
+  if (paying) return renderPay(paying[1]);
+  if (location.hash === "#/charge") return renderCharge();
+  if (location.hash === "#/pay") return renderPayHub();
+  if (location.hash === "#/account") return renderAccount();
+  return renderHome();
 }
 
 window.addEventListener("hashchange", () => void route());

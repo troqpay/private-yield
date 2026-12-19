@@ -1,30 +1,73 @@
 :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #15161a; background: #f3f4f6; }
 body { margin: 0; }
-.brand { max-width: 440px; margin: 0 auto; padding: 18px 18px 0; font-size: 15px; font-weight: 700; color: #2d3a8c; letter-spacing: -0.01em; }
-main { max-width: 440px; margin: 0 auto; padding: 14px 18px 8px; }
+.brand { max-width: 960px; margin: 0 auto; padding: 18px 18px 0; font-size: 15px; font-weight: 700; color: #2d3a8c; letter-spacing: -0.01em; }
+main { max-width: 960px; margin: 0 auto; padding: 14px 18px 8px; box-sizing: border-box; }
+.narrow { max-width: 480px; margin: 0 auto; }
 h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: -0.02em; }
 h2 { font-size: 17px; margin: 0 0 14px; }
 .card { background: #fff; border-radius: 16px; padding: 20px; margin: 16px 0; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+.card[hidden] { display: none; }
 label { display: block; font-size: 14px; color: #555; margin-bottom: 14px; }
 input, select { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 12px; font-size: 16px; border: 1px solid #d6d8de; border-radius: 10px; background: #fff; }
-button { width: 100%; padding: 14px; font-size: 16px; font-weight: 600; color: #fff; background: #2d3a8c; border: 0; border-radius: 12px; cursor: pointer; }
-button:disabled { opacity: 0.6; }
+.hint { display: block; margin-top: 6px; font-size: 13px; color: #6b6f7a; }
+
+/* Buttons: one main action per screen, the rest quieter. */
+button, a.button { display: block; box-sizing: border-box; width: 100%; padding: 14px; font: inherit; font-size: 16px; font-weight: 600; text-align: center; text-decoration: none; color: #fff; background: #2d3a8c; border: 1px solid #2d3a8c; border-radius: 12px; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: default; }
+button.secondary, a.button.secondary { color: #2d3a8c; background: #fff; border-color: #c9cde0; }
+button.small, a.button.small { display: inline-block; width: auto; padding: 8px 14px; font-size: 14px; border-radius: 10px; }
+button.text { margin-top: 6px; color: #2d3a8c; background: none; border-color: transparent; }
+button.text:hover { text-decoration: underline; }
+button.danger { background: #b42318; border-color: #b42318; }
+
 .muted { color: #6b6f7a; } .small { font-size: 13px; margin: 6px 0 0; }
 .balance { font-size: 34px; font-weight: 650; margin: 4px 0 0; }
 .stage { font-size: 20px; font-weight: 600; }
+.stage:empty { display: none; }
 .error { color: #a3261b; }
 ul { list-style: none; padding: 0; margin: 0; } li { padding: 12px 0; border-top: 1px solid #eee; } li:first-child { border-top: 0; }
-.link { display: flex; gap: 8px; margin-top: 8px; } .link input { margin: 0; font-size: 13px; } .link button { width: auto; padding: 0 14px; font-size: 14px; }
-.tag { font-size: 12px; background: #eef0f6; border-radius: 6px; padding: 2px 6px; color: #444; }
-footer { text-align: center; font-size: 12px; color: #8a8e98; padding: 24px; }
-.receipt { margin-top: 8px; }
-.checks { padding-left: 18px; line-height: 1.6; }
-button.inline { width: auto; padding: 8px 14px; font-size: 14px; margin: 0 8px 6px 0; }
-label.file { display: inline; margin: 0; color: #2d3a8c; text-decoration: underline; cursor: pointer; }
-.card[hidden] { display: none; }
-.small-balance { font-size: 24px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.row p { margin: 2px 0 0; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.row-actions a.button { flex: 1; }
+.link { display: flex; gap: 8px; margin-top: 8px; } .link input { margin: 0; font-size: 13px; } .link button, .link a.button { flex: none; }
+.tag { flex: none; white-space: nowrap; font-size: 12px; background: #eef0f6; border-radius: 6px; padding: 2px 6px; color: #444; }
 .tag.new { background: #fff4e0; color: #8a5300; }
+.tag.paid { background: #e6f4ea; color: #1e6b3a; }
 .notice { background: #fff4e0; color: #6b4100; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
-a.button { display: block; margin-top: 8px; padding: 12px; text-align: center; font-weight: 600; color: #fff; background: #2d3a8c; border-radius: 12px; text-decoration: none; }
-.decline { margin-top: 10px; text-align: center; }
-.decline button.inline { background: #fff; color: #2d3a8c; border: 1px solid #c9cde0; }
+footer { text-align: center; font-size: 12px; color: #8a8e98; padding: 24px; }
+.checks { padding-left: 18px; line-height: 1.6; }
+label.file { display: inline; margin: 0; color: #2d3a8c; text-decoration: underline; cursor: pointer; }
+details { margin: 12px 0; font-size: 14px; color: #555; text-align: left; }
+details p { word-break: break-all; }
+summary { cursor: pointer; font-weight: 600; }
+.back { display: inline-block; margin: 4px 0; font-size: 14px; font-weight: 600; color: #2d3a8c; text-decoration: none; }
+
+/* Home: what waits for the business first on a phone; two columns on a computer. */
+.cols { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+.col { display: contents; }
+.cols .card { margin: 0; }
+#todo { order: 0; } .balance-card { order: 1; } #links { order: 2; } #tag-box { order: 3; } .recovery { order: 4; }
+@media (min-width: 860px) {
+  .cols { display: grid; grid-template-columns: 1.25fr 1fr; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+}
+.tag-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tag-value { margin: 0; font-size: 24px; font-weight: 650; }
+.recovery button { margin-top: 12px; }
+
+/* Paying, declining and the confirmation. */
+#act[hidden], .confirm[hidden] { display: none; }
+#act .notice { margin: 14px 0; }
+#act > button:first-of-type { margin-top: 14px; }
+.confirm { margin-top: 14px; padding-top: 14px; border-top: 1px solid #eee; }
+.confirm-actions { display: grid; gap: 8px; margin-top: 12px; }
+.success { text-align: center; }
+.success .balance { margin: 6px 0 4px; }
+.success .link { text-align: left; }
+.success > a.button { margin-top: 18px; }
+.ok { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 999px; background: #e6f4ea; color: #1e7b45; }
+.ok.ready { background: #eef0f6; color: #2d3a8c; }
+.ok svg { width: 28px; height: 28px; }
+.success .stage { margin: 12px 0 0; }
+.row-actions .link { flex: 1 1 100%; margin-top: 0; }

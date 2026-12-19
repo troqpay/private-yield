@@ -70,6 +70,7 @@ async function signUp(who: string, page: Page, name: string, country: string, do
 }
 
 async function ask(who: string, page: Page, amount: string, reference: string) {
+  await page.getByTestId("charge").click();
   await page.getByTestId("amount").fill(amount);
   await page.getByTestId("reference").fill(reference);
   await page.getByTestId("send-request").click();

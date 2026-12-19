@@ -206,7 +206,7 @@ the network's neutral page for it, which any member app can pay from. This
 page builds its own pay link instead, so the payer lands on step 5. A member
 app can also take the link pasted by its own customer: the `id` is the 64 hex
 digits after `/r/`, and the app opens the request from its own service, as
-both apps in `apps/` do with "Pay a link".
+both apps in `apps/` do under Pay, "Have a payment link?".
 
 The payer can also get the request in its own app, with no link, when it has
 an Umbu tag. A tag is the name an account picks (`@atlas`); it is never a

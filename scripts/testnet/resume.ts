@@ -65,11 +65,13 @@ async function until(who: string, page: Page, selector: string, errors = true) {
 }
 
 async function ask(page: Page, amount: string, reference: string) {
+  // From the last charge's screen, back home first.
+  if (await page.getByTestId("done").isVisible()) await page.getByTestId("done").click();
+  await page.getByTestId("charge").click();
   await page.getByTestId("amount").fill(amount);
   await page.getByTestId("reference").fill(reference);
   await page.getByTestId("send-request").click();
-  await page.locator(`li:has-text("${reference}") [data-testid=link]`).waitFor({ timeout: 60_000 });
-  const link = await page.locator(`li:has-text("${reference}") [data-testid=link]`).inputValue();
+  const link = await page.getByTestId("link").inputValue({ timeout: 60_000 });
   log("B", `asks ${amount} USDC (${reference})`);
   return { link, id: link.split("/r/")[1] };
 }
@@ -161,6 +163,7 @@ try {
   // The recovery file, opened in a browser with nothing stored.
   await again.goto(TROQPAY);
   const kept = await balance("A", again);
+  await again.evaluate(() => (location.hash = "#/account"));
   const [download] = await Promise.all([again.waitForEvent("download"), again.getByTestId("recovery").click()]);
   const file = join(folder, "recovery.json");
   await download.saveAs(file);
