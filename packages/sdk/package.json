@@ -1,7 +1,7 @@
 {
   "name": "@umbufi/sdk",
-  "version": "0.1.1",
-  "description": "TypeScript SDK of Umbu: private payments between businesses on Stellar Testnet, from a balance that keeps earning. Alpha, testnet only.",
+  "version": "0.2.0",
+  "description": "TypeScript SDK of Umbu: private payments on Stellar Testnet between the customers of any member app, from a balance that keeps earning. Alpha, testnet only.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

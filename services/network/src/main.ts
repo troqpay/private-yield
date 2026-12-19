@@ -21,6 +21,7 @@ import { publicRoutes } from "./public.ts";
 import { receiptRoutes, type ReceiptSigner } from "./receipts.ts";
 import { type Relayer, relayRoutes } from "./relay.ts";
 import { requestRoutes } from "./requests.ts";
+import { tagRoutes } from "./tags.ts";
 import { usageRoutes } from "./usage.ts";
 
 const need = (name: string) => process.env[name] || (console.error(`[network] set ${name}`), process.exit(1));
@@ -73,6 +74,7 @@ const app = createApp({
   routes: (parts) => [
     ...accountRoutes(parts, chain, { bootnode: process.env.BOOTNODE_URL, receiptSigner: receiptSigner?.address }),
     ...requestRoutes(parts, prices),
+    ...tagRoutes(parts),
     ...receiptRoutes(parts, receiptSigner),
     ...usageRoutes(parts),
     ...publicRoutes(parts, { appUrls }),

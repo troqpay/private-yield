@@ -60,6 +60,8 @@ flowchart LR
 | Company name and country | The company, in the app | The signed request, the service database, the request page `/r/{id}` | Anyone with the request link |
 | Amount, reference, validity | The payee | Same as above | Anyone with the request link |
 | Who pays a request | The payer's session | The service database | The operator; never in the receipt |
+| Umbu tag | The account, in its app | The service database | The operator; a payee sends to it without learning which account holds it |
+| Whom a request was sent to | The payee | The service database | The operator and that account; never on the ledger or the request page |
 | Payment amount and recipient | The payer's SDK | Encrypted notes on chain | The payer, the payee and the view key holder (the auditor) |
 | Deposits into and exits from the pool | The company | Public transactions | Everyone |
 | A private transfer | The payer's SDK | A public pool call sent by a relayer | Everyone sees that the pool was used, not by whom or for whom |
@@ -117,6 +119,8 @@ not send to servers.
 | A compromised service marks requests paid | Usage and verdicts come from the auditor | Shared database role (L4) |
 | A compromised service admits anyone | The service computes each allowlist entry itself, one per account, only for keys registered on chain | The admin key can insert any entry; multisig before real money |
 | A compromised service forges receipts | The selective receipt is a proof the network cannot forge | The network receipt is only as good as the receipt key |
+| A request the payer did not expect, to trick it into paying | Nothing is paid without the payer's approval in its app; a payee it never paid comes marked as a new contact; the payer can decline and block; a payee sends at most 100 a day | A look-alike tag can pass for another company (L11) |
+| A payee finds out who holds a tag | The service never answers which account holds a tag, nor whether it blocked the payee | It answers whether a tag exists (`UnknownTag`), as any handle does |
 | Denial of service | Rate limits per address and per account, body size limits | One instance; no edge protection on testnet |
 
 ### Relayer

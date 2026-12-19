@@ -208,6 +208,21 @@ app can also take the link pasted by its own customer: the `id` is the 64 hex
 digits after `/r/`, and the app opens the request from its own service, as
 both apps in `apps/` do with "Pay a link".
 
+The payer can also get the request in its own app, with no link, when it has
+an Umbu tag. A tag is the name an account picks (`@atlas`); it is never a
+document number, a phone or an e-mail address.
+
+```ts
+await umbu.tag.set("quickstart_supplier"); // this account's own tag, once
+await umbu.requests.send(id, "@atlas"); // shows in the list of whoever holds @atlas
+```
+
+On the payer's side, `requests.inbox()` lists the requests sent to its tag that
+it can still pay, each checked as `requests.open` checks one, with `newContact`
+true when this account never paid that payee. Show a new contact as such and
+pay only when the payer approves; `requests.decline(id, { block: true })` takes
+a request off the list and hides that payee's later ones.
+
 ## 5. Pay
 
 ```ts
@@ -287,6 +302,7 @@ among them:
 | `TopUpFailed`, `PaymentFailed`, `Timeout` | A transaction failed or was not confirmed; calling `pay` again picks up where it stopped |
 | `PaymentUnknown` | A payment started here is too old to check; ask the payee before paying again |
 | `NotThePayee`, `NoteNotFound` | Only the payee's wallet can share a receipt |
+| `BadTag` | The text is not a tag: 3 to 20 lowercase letters, digits or _, starting with a letter |
 
 ## Join the network
 

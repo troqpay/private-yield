@@ -197,6 +197,35 @@ open ──quote──> paying ──auditor──> paid
   └──> cancelled
 ```
 
+## Tags and sent requests
+
+These rules came with SDK 0.2.0; their numbers follow the last rule of 0.1.
+
+**UMBU-37.** An account MAY choose one Umbu tag (`POST /v1/accounts/{account}/tag`
+with `{ tag }`): 3 to 20 lowercase letters, digits or `_`, starting with a letter,
+shown with an `@` in front (`@atlas`). The service reads it with or without the
+`@`, in lowercase, refuses a tag another account holds (`TagTaken`), and the
+account MUST be admitted (`NotAdmitted`). A tag is never a document number, a
+phone or an e-mail address. A new tag replaces the old one, and
+`POST /v1/accounts/{account}/tag/release` frees it, so its holder can take it
+to an account in another member's app.
+
+**UMBU-38.** The payee MAY send an open request to one tag
+(`POST /v1/requests/{id}/send` with `{ to }`). The service answers `201` with the
+tag, `200` when it went to that tag already, `UnknownTag`, `OwnRequest`,
+`PayeeNotAdmitted` for a payee the network blocked,
+`AlreadySent` for a second tag and `TooManySent` after 100 in a day. It never
+tells the payee which account holds the tag, nor whether that account blocked
+the payee. The request keeps its link and stays payable from it.
+
+**UMBU-39.** `GET /v1/accounts/{account}/requests` lists, for that account only,
+the requests sent to its tag that it can still pay, newest first and at most 50,
+each with `sentAt` and `newContact` (the account never paid that payee). The
+payer's app MUST check each one as in UMBU-12 before showing it, MUST show a new
+contact as such, and MUST NOT pay without the payer's approval.
+`POST /v1/requests/{id}/decline` takes a request off the list; with
+`{ "block": true }`, that payee's later requests do not show either.
+
 ## Quotes
 
 **UMBU-17.** `POST /v1/requests/{id}/quote` with `{ member }` reserves the
@@ -333,10 +362,11 @@ exactly the routes it serves.
 | Idempotency | `BadIdempotencyKey`, `IdempotencyKeyReused` |
 | Activation | `UnknownMember`, `BadNoteKey`, `BadEncryptionKey`, `BadBlinding`, `NotRegistered`, `KeysNotRegistered`, `InProgress`, `AdmissionFailed`, `BadAccount` |
 | Requests | `Malformed`, `BadSignature`, `WrongNetwork`, `WrongCurrency`, `WrongPool`, `WrongAsset`, `TooLong`, `NotYetValid`, `Expired`, `UnknownMember`, `PayeeNotAdmitted`, `PayerNotAdmitted`, `OwnRequest`, `Reserved`, `PaymentReported`, `Paid`, `Cancelled`, `Conflict` |
+| Tags | `BadTag`, `TagTaken`, `NotAdmitted`, `UnknownTag`, `OwnRequest`, `PayeeNotAdmitted`, `AlreadySent`, `TooManySent`, `NotSentToYou` |
 | Payment | `BadTransaction`, `NotRelayed`, `NotReserved`, `TransactionUsed` |
 | Relayer | `NotReserved`, `RelayersBusy`, `NoLease`, `NotRelayed`, `RateLimited`, `Malformed` |
 | Receipts and usage | `NotAParty`, `NotPaid`, `NoReceiptKey`, `NotTheMember`, `BadDate`, `BadPeriod` |
-| SDK | `PaymentShort`, `PaymentUnknown`, `PaymentInProgress`, `UnknownProfile`, `WrongService`, `WrongNetwork` |
+| SDK | `BadTag`, `PaymentShort`, `PaymentUnknown`, `PaymentInProgress`, `UnknownProfile`, `WrongService`, `WrongNetwork` |
 
 ## Versions
 
@@ -358,6 +388,11 @@ a signature for one version never passes in another.
   the number of companies and with the value that stays in the pool.
 - **Request pages are public to whoever has the link.** They show the payee's
   name, the amount and the reference.
+- **Tags.** The service knows which account holds each tag and which account
+  each request was sent to, as it already learns the payer when a request is
+  reserved. Neither goes on the ledger, and a payee cannot look up who holds a
+  tag. A request from a payee the payer never paid comes marked as a new
+  contact, because a request someone did not expect is how payment scams start.
 - **Testnet only.** All assets are test assets. Yield is the lending pool's
   testnet rate, not real yield.
 
@@ -406,6 +441,9 @@ Each rule and where it is checked. Paths are relative to the repository root.
 | UMBU-34 | `tests/deployment.test.ts`: "puts the vault's shares in the pool"; `tests/private-yield.test.ts`: "converts a USDC amount into vault shares, rounding up"; capabilities as in UMBU-3 |
 | UMBU-35 | `services/network/test/api.test.ts`: "answers unknown routes, wrong methods, big bodies and non-JSON with a code", "the OpenAPI document lists exactly the routes the service has", "answers an address it cannot read with 400" |
 | UMBU-36 | `packages/sdk/test/requests.test.ts`: "refuses another profile version or another message type, even when signed" |
+| UMBU-37 | `services/network/test/tags.test.ts`: "takes a tag with or without the @, in lowercase, once in the network", "refuses …" (each case), "needs an active account, and acts only for the session's own", "frees the old tag on a change and on release, for another account to take"; `packages/sdk/test/tags.test.ts`: "reads … as …", "refuses …" |
+| UMBU-38 | `services/network/test/tags.test.ts`: "puts it in the payer's list as a new contact, and the payee learns nothing about the payer", "refuses another account's request, an unknown tag, the payee's own and a blocked payee", "refuses a request that is no longer open", "stops a payee after 100 sent in a day" |
+| UMBU-39 | `services/network/test/tags.test.ts`: "keeps only what the payer can still pay, and marks a payee it paid before as known", "drops a declined request, and with a block every later one from that payee"; `packages/sdk/test/tags.test.ts`: "keeps a request its payee signed, under the id of what was signed" |
 
 The full A→B→C cycle across both member apps is `scripts/testnet/abc.ts`; its
 recorded runs are in [`evidence/`](../evidence/).

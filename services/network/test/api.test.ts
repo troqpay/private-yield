@@ -12,6 +12,7 @@ import { receiptRoutes } from "../src/receipts.ts";
 import { usageRoutes } from "../src/usage.ts";
 import { relayRoutes } from "../src/relay.ts";
 import { requestRoutes } from "../src/requests.ts";
+import { tagRoutes } from "../src/tags.ts";
 import { AUDIENCE, startService } from "./harness.ts";
 
 let service: Awaited<ReturnType<typeof startService>>;
@@ -95,7 +96,7 @@ describe("network service base", () => {
     };
     const chain = { accountExists: unused, registeredKeysHash: unused, leafOf: () => "", admit: unused };
     service = await startService({
-      routes: (parts) => [...accountRoutes(parts, chain), ...requestRoutes(parts, { current: unused }), ...receiptRoutes(parts, null), ...usageRoutes(parts), ...publicRoutes(parts, { faucet: unused }), ...relayRoutes(parts, [])],
+      routes: (parts) => [...accountRoutes(parts, chain), ...requestRoutes(parts, { current: unused }), ...tagRoutes(parts), ...receiptRoutes(parts, null), ...usageRoutes(parts), ...publicRoutes(parts, { faucet: unused }), ...relayRoutes(parts, [])],
     });
     const { body: openapi } = await service.call("GET", "/v1/openapi.json");
     const documented = Object.entries(openapi.paths as Record<string, Record<string, { security?: unknown }>>)

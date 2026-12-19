@@ -20,7 +20,7 @@ export interface Prices {
   current(): Promise<{ supply: bigint; funds: bigint; ledger: number }>;
 }
 
-interface RequestRow {
+export interface RequestRow {
   id: string;
   payee: string;
   amount: string;
@@ -32,6 +32,9 @@ interface RequestRow {
   quote: Record<string, string> | null;
   payment_tx: string | null;
   paid_at: Date | null;
+  sent_to: string | null;
+  sent_at: Date | null;
+  declined_at: Date | null;
 }
 
 export type RequestStatus = "open" | "paying" | "paid" | "cancelled" | "expired";
@@ -42,7 +45,18 @@ export function statusOf(row: RequestRow, now: Date): RequestStatus {
   return now >= row.expires_at ? "expired" : "open";
 }
 
-const ID = /^[0-9a-f]{64}$/;
+/** What the network shows of a request: never who it was sent to or who pays it. */
+export function viewOf(row: RequestRow, at: Date) {
+  return {
+    id: row.id,
+    status: statusOf(row, at),
+    request: row.signed,
+    link: encodeSignedRequest(row.signed),
+    paidAt: row.paid_at?.toISOString() ?? null,
+  };
+}
+
+export const ID = /^[0-9a-f]{64}$/;
 const TX = /^[0-9a-f]{64}$/;
 
 /** Marks a reported payment as paid. The auditor calls it once it has checked the transaction. */
@@ -63,13 +77,7 @@ export function requestRoutes({ db, deployment, now }: AppParts, prices: Prices)
     if (!row) throw new HttpError(404, "NotFound", "no such request");
     return row;
   };
-  const view = (row: RequestRow) => ({
-    id: row.id,
-    status: statusOf(row, now()),
-    request: row.signed,
-    link: encodeSignedRequest(row.signed),
-    paidAt: row.paid_at?.toISOString() ?? null,
-  });
+  const view = (row: RequestRow) => viewOf(row, now());
   const knownMember = (member: unknown) => deployment.members.members.some((known) => known.id === member);
   const admitted = async (account: string) =>
     (await db.query("SELECT 1 FROM accounts WHERE account = $1 AND status = 'admitted' AND blocked_at IS NULL", [account])).length === 1;

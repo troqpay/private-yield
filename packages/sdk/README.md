@@ -1,7 +1,8 @@
 # @umbufi/sdk
 
 The TypeScript SDK of [Umbu](https://github.com/umbufi/umbu): private payments
-between businesses on Stellar, from a balance that keeps earning. It is the
+on Stellar between the customers of any member app, people or companies, from a
+balance that keeps earning. It is the
 client side of the [Integration Profile](https://github.com/umbufi/umbu/blob/main/docs/integration-profile.md)
 `umbu/1`.
 
@@ -18,7 +19,7 @@ and never imports it itself, so the package does not depend on it.
 
 | Part | What it does |
 |---|---|
-| Browser client (`Umbu`) | Signs in to a network service, opens an account, activates private receiving, creates, opens and pays payment requests, and shares and checks receipts |
+| Browser client (`Umbu`) | Signs in to a network service, opens an account, activates private receiving, creates, opens and pays payment requests, sends them to an Umbu tag, and shares and checks receipts |
 | Payment requests | Build, sign, encode and verify signed requests |
 | Receipts | Check a network receipt and the payee's disclosure of one payment |
 | Accounting model | The vault, strategy and pool with their contracts' integer rounding |
@@ -56,6 +57,21 @@ const { id, link } = await pay.requests.create({
 });
 // The payer, in another app on the same network:
 // await pay.requests.open(id); await pay.pay(id);
+```
+
+A payer with an Umbu tag gets the request in its own app, with no link. A tag
+is the name an account picks (`@atlas`): 3 to 20 lowercase letters, digits or
+`_`, never a document number, a phone or an e-mail address.
+
+```ts
+await pay.tag.set("northwind"); // this account's tag, once
+await pay.requests.send(id, "@atlas"); // shows in the list of whoever holds @atlas
+
+// The payer, in its own app:
+const waiting = await pay.requests.inbox(); // each one checked against its payee's signature
+// waiting[0].newContact: this account never paid that payee before; show it as such.
+// await pay.pay(waiting[0].id) only when the payer approves, or:
+// await pay.requests.decline(waiting[0].id, { block: true });
 ```
 
 `Umbu.verifyReceipt` checks a shared receipt with no account. The

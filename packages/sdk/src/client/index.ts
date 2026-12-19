@@ -4,7 +4,9 @@
 //
 //   const pay = await Umbu.connect({ service, member: "reference-client", wallet, spp, circuitsBaseUrl, databaseKey });
 //   await pay.activate();
-//   const { link } = await pay.requests.create({ amount: "250", reference: "INV-2031", expiresIn: 7 * 86400, payee });
+//   await pay.tag.set("northwind");   // its Umbu tag: others send requests to @northwind
+//   const { id, link } = await pay.requests.create({ amount: "250", reference: "INV-2031", expiresIn: 7 * 86400, payee });
+//   await pay.requests.send(id, "@atlas");   // shows in Atlas's own app; the link works too
 import { Address, Asset, Contract, nativeToScVal, Networks, rpc, Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import type * as Spp from "spp-sdk";
 
@@ -23,6 +25,7 @@ import {
 } from "../receipts/index.ts";
 import type { Statement } from "../revenue/index.ts";
 import { proveSession } from "../session.ts";
+import { checkSentRequests, parseTag, type SentRequest, type SentRequestView } from "../tags.ts";
 import { type Announced, checkService, type NetworkDeployment, TESTNET } from "./deployment.ts";
 import { UmbuError } from "./errors.ts";
 import { type Journal, journalKey, landedPayment, memoryJournal, type PendingPayment } from "./resume.ts";
@@ -286,8 +289,27 @@ export class Umbu {
     return now;
   }
 
+  /**
+   * This account's Umbu tag: the name others send requests to (`@atlas`). It
+   * carries no document number, phone or e-mail. One per account, unique in
+   * the network; release it to take it to an account in another member's app.
+   */
+  readonly tag = {
+    /** The tag without its @, or null. */
+    get: async (): Promise<string | null> => (await this.call<{ tag: string | null }>("GET", `/v1/accounts/${this.address}/tag`)).tag,
+    /** Chooses the tag, or changes it; the account must be active. TagTaken when another account has it. */
+    set: async (tag: string): Promise<string> => {
+      const parsed = parseTag(tag);
+      if (!parsed) throw new UmbuError("BadTag", "a tag is 3 to 20 lowercase letters, digits or _, starting with a letter");
+      return (await this.call<{ tag: string }>("POST", `/v1/accounts/${this.address}/tag`, { tag: parsed })).tag;
+    },
+    release: async (): Promise<void> => {
+      await this.call("POST", `/v1/accounts/${this.address}/tag/release`, {});
+    },
+  };
+
   readonly requests = {
-    /** Creates, signs and publishes a request. The link opens the network's neutral page. */
+    /** Creates, signs and publishes a request. The link opens the network's neutral page; `send` puts it in a payer's app. */
     create: async (input: { amount: string; reference: string; expiresIn: number; payee: { name: string; country: string } }) => {
       const request = newRequest({
         member: this.options.member,
@@ -300,6 +322,32 @@ export class Umbu {
       const signed = await signRequest(request, (message) => this.options.wallet.signMessage(message));
       const published = await this.call<{ id: string }>("POST", "/v1/requests", signed);
       return { id: published.id, signed, link: new URL(`/r/${published.id}`, this.options.service).toString(), encoded: encodeSignedRequest(signed) };
+    },
+
+    /**
+     * Sends an open request of this account to an Umbu tag: it shows in that
+     * account's list in its own app, where the payer approves it. One tag per
+     * request; UnknownTag when no account has it. Answers the tag, without its @.
+     */
+    send: async (id: string, to: string): Promise<string> => {
+      const tag = parseTag(to);
+      if (!tag) throw new UmbuError("BadTag", "a tag is 3 to 20 lowercase letters, digits or _, starting with a letter");
+      return (await this.call<{ sentTo: string }>("POST", `/v1/requests/${id}/send`, { to: tag })).sentTo;
+    },
+
+    /**
+     * The requests payees sent to this account's tag that it can still pay,
+     * newest first, each checked against its payee's signature. `newContact`
+     * is true when this account never paid that payee before.
+     */
+    inbox: async (): Promise<SentRequest[]> => {
+      const { requests } = await this.call<{ requests: SentRequestView[] }>("GET", `/v1/accounts/${this.address}/requests`);
+      return checkSentRequests(requests, this.settlement);
+    },
+
+    /** Declines a request sent to this account; with `block`, that payee's later requests do not show either. */
+    decline: async (id: string, options: { block?: boolean } = {}): Promise<void> => {
+      await this.call("POST", `/v1/requests/${id}/decline`, { block: options.block === true });
     },
 
     /** Opens a request by id and checks it the way a payer must: signature, settlement, validity and payee. */
